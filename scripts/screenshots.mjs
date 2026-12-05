@@ -105,14 +105,24 @@ async function openCard(browser, { file, type, config, theme, width, overrides }
   return page;
 }
 
-// Every animation of the page: those of the document and of the card's shadow root (document.getAnimations()
-// leaves out the shadow trees).
+// Every animation of the page: those of the document and of every shadow root (document.getAnimations()
+// leaves out the shadow trees). Collected per root: Element.getAnimations() would leave out those of ::before / ::after.
 const animations = () => {
-  const card = document.querySelector("#root").firstElementChild.shadowRoot;
-  return [document, card].flatMap((r) => r.getAnimations());
+  const out = new Set();
+  const walk = (r) => {
+    for (const a of r.getAnimations()) out.add(a);
+    for (const el of r.querySelectorAll("*")) if (el.shadowRoot) walk(el.shadowRoot);
+  };
+  walk(document);
+  return [...out];
 };
 
-const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
+// --disable-partial-raster: a repaint redraws whole tiles. With partial raster, only the changed area of a tile is
+// redrawn over its previous content, so anti-aliased edges depended on the frames drawn before (CI timing).
+const browser = await chromium.launch({
+  args: ["--disable-partial-raster"],
+  ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}),
+});
 for (const s of shots) {
   const page = await openCard(browser, s);
   for (const sel of s.clicks || []) {
