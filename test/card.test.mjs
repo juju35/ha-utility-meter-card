@@ -614,3 +614,47 @@ test("night picture: a dark theme picked without HA's dark mode, read from its t
   assert.equal(um.isLightColor("var(--x)"), false);
   assert.equal(um.umIsNight({ themes: { darkMode: false } }, {}, null), false, "no element: day");
 });
+
+test("editor: schema and labels set again once the language's translations are in", () => {
+  // Until its file has loaded, a language reads the English texts (scripts/i18n-split.mjs).
+  const fr = { ...um.STRINGS.fr };
+  for (const k of Object.keys(fr)) um.STRINGS.fr[k] = um.STRINGS.en[k];
+  try {
+    const ed = new um.Editor();
+    const config = { entity: "sensor.gas_meter", language: "fr" };
+    ed.setConfig(config);
+    ed.hass = { states, language: "en" };
+    const form = ed.children[0];
+    const [schema, label] = [form.schema, form.computeLabel];
+    assert.equal(label({ name: "language" }), um.STRINGS.en.language);
+    Object.assign(um.STRINGS.fr, fr);
+    // The redraw the translations loader asks for once the file is in.
+    ed.setConfig(config);
+    assert.notEqual(form.schema, schema);
+    assert.notEqual(form.computeLabel, label);
+    assert.ok(JSON.stringify(form.schema).includes(JSON.stringify(fr.lang_auto)));
+    assert.equal(form.computeLabel({ name: "language" }), fr.language);
+  } finally {
+    Object.assign(um.STRINGS.fr, fr);
+  }
+});
+
+test("charter: no filled button — an outline on a see-through face, at rest and active, the active tab too, in the popup", async () => {
+  const { card, html } = await newCard({ price: 4 });
+  click(card, { action: "tab", period: "week" });
+  click(card, { action: "slot", index: "2" });
+  assert.match(html(), /data-action="popup_close"/);
+  const css = [...html().matchAll(/<style>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join("\n");
+  // Every rule that styles a button (outside of hover) leaves its face see-through.
+  for (const [, sel, body] of css.matchAll(/([^{}]*\.(?:btn|tab)\b[^{}]*)\{([^}]*)\}/g)) {
+    if (/:hover/.test(sel)) continue;
+    const bg = body.match(/background(?:-color)?:\s*([^;]+)/);
+    if (bg) assert.equal(bg[1].trim(), "transparent", `${sel.trim()} is filled: ${bg[1]}`);
+  }
+  const btn = css.match(/\.btn \{([^}]*)\}/)[1];
+  assert.match(btn, /border: 1px solid color-mix\(in srgb, var\(--primary-text-color, #212121\) 18%, transparent\)/);
+  assert.match(btn, /border-radius: 18px/);
+  assert.match(css, /\.btn\.primary \{[^}]*border-color: color-mix\(in srgb, var\(--um-accent\) 60%, transparent\)/);
+  assert.match(css, /\.btn\.crit \{[^}]*border-color: color-mix\(in srgb, var\(--um-crit\) 60%, transparent\)/);
+  assert.match(css, /\.tile \{[^}]*border-radius: 10px/);
+});

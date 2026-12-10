@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.4 - 2026-12-10
+
+### Fixes
+- **The cards no longer stay in English on the first opening of the app**: only English ships in the bundle, every other language is fetched when a card first needs it, and the cards are redrawn once it is in. That redraw only reached the cards attached to the page, while Home Assistant builds a view's cards and gives them their state before attaching them (one by one in the masonry view, and a cached view keeps them detached): a card drawn in English meanwhile kept English until the page was reloaded. Every card and visual editor configured so far is now redrawn, attached or not; the visual editor sets its labels and lists again once the translations are in; the language picked in Home Assistant's profile is fetched at start-up even when the page does not show it yet; and a language file that fails to load (a cold start, a network hiccup) is fetched again a few times, with a growing delay.
+- **Buttons follow the ha-* charter**: no tinted face any more — an outline on a see-through face (text color at 18 %), the hover tinted with the accent; the active period tab, the open valve and the popup action are outlined in the accent (red for a valve on a leak) without a fill. The buttons keep their size.
+
 ## 1.4.3 - 2026-12-10
 
 ### Fixes
