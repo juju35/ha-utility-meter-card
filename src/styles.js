@@ -64,17 +64,17 @@ export const BASE_STYLE = `
   .delta.up { color: color-mix(in srgb, var(--um-warn) 55%, var(--primary-text-color)); }
   .delta.down { color: color-mix(in srgb, var(--um-ok) 55%, var(--primary-text-color)); }
   .delta span { overflow: hidden; text-overflow: ellipsis; }
-  /* Smoked-glass buttons: outline, never filled; the accent marks the active one. */
+  /* No filled button (ha-* charter): an outline on a see-through face; the accent marks the active one, red the danger
+     one. Same size as before: the outline was already there. */
   .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; font: inherit; font-size: 13px; font-weight: 500;
-         padding: 5px 12px; border-radius: 16px; color: var(--primary-text-color); min-width: 0;
-         background: color-mix(in srgb, var(--primary-text-color) 4%, transparent); border: 1px solid var(--divider-color, rgba(127,127,127,.3)); }
-  .btn:hover { background: color-mix(in srgb, var(--um-accent) 8%, transparent); }
-  .btn.primary { color: var(--um-accent-text); border-color: color-mix(in srgb, var(--um-accent) 55%, transparent); }
+         padding: 5px 12px; border-radius: 18px; box-sizing: border-box; color: var(--primary-text-color); min-width: 0;
+         background: transparent; border: 1px solid color-mix(in srgb, var(--primary-text-color, #212121) 18%, transparent); }
+  .btn:not([disabled]):hover { background: color-mix(in srgb, var(--um-accent) 8%, transparent); border-color: color-mix(in srgb, var(--um-accent) 40%, transparent); }
+  .btn.primary { color: color-mix(in srgb, var(--um-accent) 40%, var(--primary-text-color, #212121)); border-color: color-mix(in srgb, var(--um-accent) 60%, transparent); }
   .btn.primary .icon { color: var(--um-accent); }
-  .btn.crit { color: color-mix(in srgb, var(--um-crit) 55%, var(--primary-text-color)); border-color: color-mix(in srgb, var(--um-crit) 55%, transparent); }
+  .btn.crit { color: color-mix(in srgb, var(--um-crit) 40%, var(--primary-text-color, #212121)); border-color: color-mix(in srgb, var(--um-crit) 60%, transparent); }
   .btn.crit .icon { color: var(--um-crit); }
   .btn[disabled] { cursor: default; opacity: .6; }
-  .btn[disabled]:hover { background: color-mix(in srgb, var(--primary-text-color) 4%, transparent); }
   /* Valve button: the size of the flow pill next to it. */
   .btn.valve { font-size: 12px; font-weight: 400; padding: 4px 10px; border-radius: 14px; white-space: nowrap; max-width: 100%; }
   .btn.valve .icon { width: 16px; height: 16px; flex: none; }
@@ -138,8 +138,7 @@ export const FULL_STYLE = `
   .tile.crit .v, .tile.warn .v { color: color-mix(in srgb, var(--c) 55%, var(--primary-text-color)); }
   .tabs { display: flex; gap: 4px; margin-bottom: 8px; }
   .tab { flex: 1 1 0; padding: 3px 6px; font-size: 12px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .tab[aria-pressed="true"] { color: var(--um-accent-text); border-color: color-mix(in srgb, var(--um-accent) 55%, transparent);
-                               background: color-mix(in srgb, var(--um-accent) 10%, transparent); }
+  .tab[aria-pressed="true"] { color: color-mix(in srgb, var(--um-accent) 40%, var(--primary-text-color, #212121)); border-color: color-mix(in srgb, var(--um-accent) 60%, transparent); }
   .chart { position: relative; height: 96px; display: flex; align-items: flex-end; gap: 2px; padding-top: 4px; }
   .slot { position: relative; flex: 1 1 0; height: 100%; display: flex; align-items: flex-end; justify-content: center; min-width: 0; cursor: pointer; border-radius: 3px; }
   .slot:hover { background: color-mix(in srgb, var(--um-accent) 7%, transparent); }
