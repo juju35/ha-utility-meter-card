@@ -283,11 +283,21 @@ export class UtilityMeterCard extends HTMLElement {
         return sharedWS(this._hass, msg);
       }
     };
+    // Recorder may leave an incompatible series untouched despite the requested units.
+    const units = cls === "energy" ? ENERGY_KWH : VOLUME_L;
+    const compatible = ref && ref !== id && cls
+      ? sharedWS(this._hass, { type: "recorder/get_statistics_metadata", statistic_ids: [id, ref] })
+          .then((list) => [id, ref].every((key) => {
+            const meta = list.find((item) => item.statistic_id === key);
+            return Object.hasOwn(units, normUnit(meta?.statistics_unit_of_measurement));
+          }))
+          .catch(() => false)
+      : false;
     let stats;
     try {
-      const [hourly, daily] = await Promise.all([get("hour", addDays(startOfDay(now), extended ? -16 : -2)), withDaily ? get("day", startOfYear(now, -1)) : null]);
+      const [canCompare, hourly, daily] = await Promise.all([compatible, get("hour", addDays(startOfDay(now), extended ? -16 : -2)), withDaily ? get("day", startOfYear(now, -1)) : null]);
       stats = { hourly: statRows(hourly?.[id]), daily: withDaily ? statRows(daily?.[id], true) : this._stats?.daily || [] };
-      if (extended) stats.common = this._commonDays(stats.hourly, ref && ref !== id && cls && !hourly?.noComparison ? statRows(hourly?.[ref]) : [], now, unit);
+      if (extended) stats.common = this._commonDays(stats.hourly, canCompare && !hourly?.noComparison ? statRows(hourly?.[ref]) : [], now, unit);
       if (withDaily) this._dailyAt = now;
     } catch (err) {
       stats = { hourly: [], daily: [], error: String(err?.message || err) };
@@ -313,7 +323,10 @@ export class UtilityMeterCard extends HTMLElement {
       if (day.format(ms) !== day.format(ms - HOUR)) edges.push(hours.length);
       hours.push(ms);
     }
-    const a = { rows, unit }, b = { rows: other, unit };
+    const a = { rows, unit };
+    // Keep the main meter's day in its own unit. compareMeters converts a to b's unit.
+    const target = Object.hasOwn(ENERGY_KWH, unit) ? "kWh" : unit;
+    const b = { rows: other.map((r) => ({ ...r, v: convert(r.v, unit, target) })), unit: target };
     const days = edges.slice(1).map((end, i) => {
       const grid = hours.slice(edges[i], end + 1);
       const single = compareMeters(a, a, grid, now);
@@ -344,8 +357,11 @@ export class UtilityMeterCard extends HTMLElement {
 
   _comparisonChart(m) {
     const data = m.stats?.common;
-    if (!data?.sum) return esc(this._t("no_overlap"));
-    const points = data.sum.slots;
+    const single = this._config.last_complete;
+    const result = single ? data?.latest?.pair : data?.sum;
+    if (!result) return esc(this._t("no_overlap"));
+    const period = single ? data.latest.label : data.week[0].label + " – " + data.week.at(-1).label;
+    const points = result.slots;
     const max = Math.max(0.001, ...points.flatMap((p) => [Math.abs(p.primary), Math.abs(p.reference)]));
     const neg = points.some((p) => p.primary < 0 || p.reference < 0);
     const graph = (key, color) => {
@@ -358,7 +374,7 @@ export class UtilityMeterCard extends HTMLElement {
       }).join("");
       return `<path d="${path}" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round"/>`;
     };
-    return `<div style="overflow-wrap:anywhere"><b style="color:var(--um-ok)">● ${esc(this._config.primary_name || this._statId())}</b> · <b style="color:var(--um-accent)">● ${esc(this._config.reference_name || this._config.reference_id)}</b> · ${esc(m.unit)}<svg viewBox="0 0 340 100" style="width:100%;height:auto;display:block">${graph("primary","var(--um-ok)")}${graph("reference","var(--um-accent)")}</svg>${esc(data.week[0].label)} – ${esc(data.week.at(-1).label)}${data.sum.partial ? " · " + esc(this._t("partial")) : ""}</div>`;
+    return `<div style="overflow-wrap:anywhere"><b style="color:var(--um-ok)">● ${esc(this._config.primary_name || this._statId())}</b> · <b style="color:var(--um-accent)">● ${esc(this._config.reference_name || this._config.reference_id)}</b> · ${esc(result.unit)}<svg viewBox="0 0 340 100" style="width:100%;height:auto;display:block">${graph("primary","var(--um-ok)")}${graph("reference","var(--um-accent)")}</svg>${esc(period)}${result.partial ? " · " + esc(this._t("partial")) : ""}</div>`;
   }
 
   _hasStats() {

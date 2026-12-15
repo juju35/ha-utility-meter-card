@@ -713,6 +713,7 @@ test("#44 the mini card hides today and this month with show_consumption: false"
 test("#44 #45 common complete day, signed comparison and gaps", async () => {
   const id = "sensor.electricity_meter";
   const stats = (msg) => {
+    if (msg.type === "recorder/get_statistics_metadata") return msg.statistic_ids.map((statistic_id) => ({ statistic_id, statistics_unit_of_measurement: "kWh" }));
     const a = delayed(msg);
     return { ...a, "linky:test": a[id].map((r) => ({...r, change: 1})) };
   };
@@ -723,4 +724,53 @@ test("#44 #45 common complete day, signed comparison and gaps", async () => {
     assert.match(html(),/-50 %/);
     assert.doesNotMatch(html(),/chip-text">Normal/);
   }
+});
+
+test("#45: Ecojoko in Wh and Enedis in kWh on the same closed day", async () => {
+  const entity = "sensor.electricity_meter";
+  const st = clone(states);
+  st[entity].attributes.unit_of_measurement = "Wh";
+  const config = { entity, reference_id: "linky:test", primary_name: "Ecojoko", reference_name: "Enedis", last_complete: true };
+  const stats = (msg) => {
+    if (msg.type === "recorder/get_statistics_metadata") {
+      return msg.statistic_ids.map((statistic_id) => ({
+        statistic_id, statistics_unit_of_measurement: statistic_id === entity ? "Wh" : "kWh",
+      }));
+    }
+    const rows = delayed(msg)[entity];
+    // Recorder returns both series in the requested unit.
+    const factor = msg.units.energy === "Wh" ? 1000 : 1;
+    return {
+      [entity]: rows.map((r) => ({ ...r, change: 3.38 * factor / 24 })),
+      "linky:test": rows.slice(0, -1).map((r) => ({ ...r, change: 11.735 * factor / 24 })),
+    };
+  };
+  for (const Card of [um.Card, um.MiniCard]) {
+    const { card, html } = await newCard(config, { st, stats, Card });
+    assert.match(html(), /-8.355 kWh \(-71.2 %\)/);
+    assert.match(html(), /Nov 10 · Ecojoko − Enedis/);
+    assert.equal(Math.round(card._m.periods.day.cur), 3380);
+    if (Card === um.Card) {
+      const chart = card._comparisonChart(card._m);
+      assert.match(chart, /kWh<svg/);
+      assert.match(chart, /<\/svg>Nov 10<\/div>/);
+      assert.equal(chart.match(/l0.01/g).length, 48);
+    }
+  }
+});
+
+test("#45: incompatible metadata disables comparison only", async () => {
+  const entity = "sensor.electricity_meter";
+  const stats = (msg) => {
+    if (msg.type === "recorder/get_statistics_metadata") {
+      return msg.statistic_ids.map((statistic_id) => ({
+        statistic_id, statistics_unit_of_measurement: statistic_id === entity ? "kWh" : "L",
+      }));
+    }
+    const rows = delayed(msg)[entity];
+    return { [entity]: rows, "water:test": rows };
+  };
+  const { card, html } = await newCard({ entity, reference_id: "water:test", last_complete: true }, { stats });
+  assert.match(html(), /No common interval/);
+  assert.equal(card._m.periods.day.cur, 12);
 });
