@@ -1,5 +1,12 @@
 // STRINGS — "sv"; a missing key falls back to English.
 export default {
+  last_complete: "Last complete day",
+  reference_id: "Reference statistic",
+  primary_name: "Meter name",
+  reference_name: "Reference name",
+  meter_compare: "Meter comparison",
+  partial: "Partial coverage",
+  no_overlap: "No common interval",
   meter_water: "Vattenmätare", meter_gas: "Gasmätare", meter_electricity: "Elmätare", type_electricity: "El", power: "Effekt", index: "Mätarställning", today: "I dag", week: "Den här veckan", month: "Den här månaden", year: "I år",
   yesterday: "I går", last_week: "Förra veckan", last_month: "Förra månaden", last_year: "Förra året",
   vs_day: "jämfört med i går", vs_week: "jämfört med förra veckan", vs_month: "jämfört med förra månaden", vs_year: "jämfört med förra året",

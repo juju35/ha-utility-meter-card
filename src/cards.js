@@ -2,7 +2,7 @@
 // Cards
 // ---------------------------------------------------------------------------
 import { DEFAULT_COLLAPSED, DEFAULT_LEAK, HOUR, ICONS, MIN_REFETCH_MS, PERIODS, REFETCH_MS, TYPES } from "./core.js";
-import { ART_STYLE, BANNER_STYLE, ENERGY_KWH, UM_ART_VIEW, UM_GROUND, VOLUME_L, addDays, atMinutes, chartSlots, convert, electricArt, esc, firstWeekday, fmtAmount, fmtMoney, fmtNum, fmtPct, gasArt, indexDigits, intlLocale, isEnergy, isMetricVolume, isOutside, leakThreshold, listMeters, meterType, nightCheck, normUnit, num, parseTime, periodValues, sharedWS, startOfDay, startOfYear, statRows, svgIcon, t, umIsNight, umScene, utilityMeters, valid, watchOutside, waterArt } from "./helpers.js";
+import { ART_STYLE, BANNER_STYLE, ENERGY_KWH, UM_ART_VIEW, UM_GROUND, VOLUME_L, addDays, atMinutes, chartSlots, compareMeters, convert, electricArt, esc, firstWeekday, fmtAmount, fmtMoney, fmtNum, fmtPct, gasArt, indexDigits, intlLocale, isEnergy, isMetricVolume, isOutside, leakThreshold, listMeters, meterType, nightCheck, normUnit, num, parseTime, periodValues, sharedWS, startOfDay, startOfYear, statRows, svgIcon, t, umIsNight, umScene, utilityMeters, valid, watchOutside, waterArt } from "./helpers.js";
 import { BASE_STYLE, DIALOG_STYLE, FULL_STYLE, MINI_STYLE, umMorph } from "./styles.js";
 
 export let _umUid = 0;
@@ -243,7 +243,7 @@ export class UtilityMeterCard extends HTMLElement {
     const id = this._config && this._statId();
     if (!h || !id || typeof h.callWS !== "function") return;
     const unit = normUnit(h.states[this._entity()]?.attributes?.unit_of_measurement);
-    const key = `${id}|${unit}`;
+    const key = [id, unit, this._config.reference_id, !!this._config.last_complete, h.config?.time_zone].join("|");
     if (this._fetching === key) return;
     const now = Date.now();
     if (this._statKey !== key || !this._stats) return this._fetchStats(key, id, unit, now, true);
@@ -262,23 +262,32 @@ export class UtilityMeterCard extends HTMLElement {
     if (this._statKey !== key) this._stats = null;
     this._statKey = key;
     this._fetchedAt = now;
+    const c = this._config;
+    const ref = c.reference_id;
+    const extended = ref || c.last_complete;
     const cls = unit in VOLUME_L ? "volume" : unit in ENERGY_KWH ? "energy" : null;
     // Whole hours, so that cards showing the same meter send the same message and share its answer.
     const end = new Date((Math.floor(now / HOUR) + 2) * HOUR).toISOString();
     const get = async (period, start) => {
-      const msg = { type: "recorder/statistics_during_period", start_time: new Date(start).toISOString(), end_time: end, statistic_ids: [id], period, types: ["change"] };
+      const msg = { type: "recorder/statistics_during_period", start_time: new Date(start).toISOString(), end_time: end, statistic_ids: period === "hour" && ref && ref !== id ? [id, ref] : [id], period, types: ["change"] };
       try {
         // In the sensor's unit (an imported statistic may be kept in another unit of the same kind).
         return await sharedWS(this._hass, cls ? { ...msg, units: { [cls]: unit } } : msg);
       } catch (err) {
         if (!cls) throw err;
+        if (extended && period === "hour") {
+          // A rejected unit conversion must never turn into a raw cross-unit comparison.
+          const single = await sharedWS(this._hass, { ...msg, statistic_ids: [id] });
+          return { ...single, noComparison: true };
+        }
         return sharedWS(this._hass, msg);
       }
     };
     let stats;
     try {
-      const [hourly, daily] = await Promise.all([get("hour", addDays(startOfDay(now), -2)), withDaily ? get("day", startOfYear(now, -1)) : null]);
+      const [hourly, daily] = await Promise.all([get("hour", addDays(startOfDay(now), extended ? -16 : -2)), withDaily ? get("day", startOfYear(now, -1)) : null]);
       stats = { hourly: statRows(hourly?.[id]), daily: withDaily ? statRows(daily?.[id], true) : this._stats?.daily || [] };
+      if (extended) stats.common = this._commonDays(stats.hourly, ref && ref !== id && cls && !hourly?.noComparison ? statRows(hourly?.[ref]) : [], now, unit);
       if (withDaily) this._dailyAt = now;
     } catch (err) {
       stats = { hourly: [], daily: [], error: String(err?.message || err) };
@@ -289,6 +298,67 @@ export class UtilityMeterCard extends HTMLElement {
     this._statsVersion++;
     this._lastDeps = null;
     this._update();
+  }
+
+  // Group the same absolute Recorder hours in the Home Assistant time zone.
+  // Consecutive date changes delimit complete days, including 23/25-hour days.
+  _commonDays(rows, other, now, unit) {
+    const timeZone = this._hass.config?.time_zone;
+    const day = new Intl.DateTimeFormat("en-CA", { timeZone, month: "2-digit", day: "2-digit", year: "numeric" });
+    const dates = new Intl.DateTimeFormat(this._locale(), { timeZone, day: "numeric", month: "short" });
+    const hours = [];
+    const edges = [];
+    for (let h = Math.floor(now / HOUR) - 16 * 24; h <= Math.floor(now / HOUR); h++) {
+      const ms = h * HOUR;
+      if (day.format(ms) !== day.format(ms - HOUR)) edges.push(hours.length);
+      hours.push(ms);
+    }
+    const a = { rows, unit }, b = { rows: other, unit };
+    const days = edges.slice(1).map((end, i) => {
+      const grid = hours.slice(edges[i], end + 1);
+      const single = compareMeters(a, a, grid, now);
+      const pair = compareMeters(a, b, grid, now);
+      return { label: dates.format(grid[0]), single, pair };
+    });
+    const last = days.filter((d) => d.single && !d.single.partial).at(-1);
+    const latest = days.filter((d) => d.pair && !d.pair.partial).at(-1);
+    const week = days.slice(-7);
+    const sum = compareMeters(a, b, hours.slice(edges.at(-8), edges.at(-1) + 1), now);
+    return { last, latest, week, sum, incomplete: days.at(-1)?.single?.partial };
+  }
+
+  _comparison(m, mini = false) {
+    const c = this._config;
+    const data = m.stats?.common;
+    const result = c.last_complete ? data?.latest?.pair : data?.sum;
+    if (!result) return `<div class="ms">${esc(this._t("no_overlap"))}</div>`;
+    const signed = (v, n) => (v > 0 ? "+" : "") + fmtNum(v, this._locale(), n);
+    const name = esc(c.primary_name || this._statId());
+    const ref = esc(c.reference_name || c.reference_id);
+    const end = new Date(result.end).toLocaleString(this._locale(), { timeZone: this._hass.config?.time_zone, day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+    const period = c.last_complete ? data.latest.label : data.week[0].label + " → " + end;
+    const delta = signed(result.delta, 3) + " " + esc(result.unit) + (result.percent == null ? "" : " (" + signed(result.percent, 1) + " %)");
+    const values = mini ? "" : `<div class="tiles"><div class="tile"><div class="k">${name}</div><b>${fmtNum(result.primary, this._locale(), 3)} ${esc(result.unit)}</b></div><div class="tile"><div class="k">${ref} · ${esc(this._t("reference_name"))}</div><b>${fmtNum(result.reference, this._locale(), 3)} ${esc(result.unit)}</b></div></div>`;
+    return `<div class="ms" style="overflow-wrap:anywhere">${values}<div class="k">${esc(period)} · ${name} − ${ref}</div><b>${delta}</b>${result.partial ? "<div>" + esc(this._t("partial")) + " · " + result.count + "/" + result.slots.length + " h</div>" : ""}</div>`;
+  }
+
+  _comparisonChart(m) {
+    const data = m.stats?.common;
+    if (!data?.sum) return esc(this._t("no_overlap"));
+    const points = data.sum.slots;
+    const max = Math.max(0.001, ...points.flatMap((p) => [Math.abs(p.primary), Math.abs(p.reference)]));
+    const neg = points.some((p) => p.primary < 0 || p.reference < 0);
+    const graph = (key, color) => {
+      let move = true;
+      const path = points.map((p, i) => {
+        if (p[key] == null) { move = true; return ""; }
+        const cmd = move ? "M" : "L";
+        move = false;
+        return cmd + (4 + 332*i/(points.length-1)).toFixed(2) + " " + ((neg ? 49 : 94) - (neg ? 44 : 88)*p[key]/max).toFixed(2) + "l0.01 0";
+      }).join("");
+      return `<path d="${path}" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round"/>`;
+    };
+    return `<div style="overflow-wrap:anywhere"><b style="color:var(--um-ok)">● ${esc(this._config.primary_name || this._statId())}</b> · <b style="color:var(--um-accent)">● ${esc(this._config.reference_name || this._config.reference_id)}</b> · ${esc(m.unit)}<svg viewBox="0 0 340 100" style="width:100%;height:auto;display:block">${graph("primary","var(--um-ok)")}${graph("reference","var(--um-accent)")}</svg>${esc(data.week[0].label)} – ${esc(data.week.at(-1).label)}${data.sum.partial ? " · " + esc(this._t("partial")) : ""}</div>`;
   }
 
   _hasStats() {
@@ -392,13 +462,18 @@ export class UtilityMeterCard extends HTMLElement {
       }
       periods[p] = { ...v, entity: utility[p] || id };
     }
+    if (c.last_complete) {
+      const common = stats?.common;
+      periods.day = { ...periods.day, cur: common?.last?.single.primary ?? null, prev: null, label: common?.last?.label || this._t("last_complete") };
+      if (common?.incomplete) periods.day.label += " · " + this._t("partial");
+    }
     const leakOn = c.leak_detection ?? type === "water";
     const threshold = leakThreshold(c, type, unit);
     const night = leakOn && stats ? nightCheck(stats, now, c.leak_start, c.leak_end, threshold) : null;
     const sensor = leakOn && c.leak_entity ? this._s(c.leak_entity) : null;
     const sensorWet = sensor?.state === "on";
     const limit = Number(c.daily_limit);
-    const high = Number.isFinite(limit) && limit > 0 && periods.day.cur !== null && periods.day.cur > limit;
+    const high = !c.last_complete && Number.isFinite(limit) && limit > 0 && periods.day.cur !== null && periods.day.cur > limit;
     const leak = !!(night?.leak || sensorWet);
     const status = !valid(st)
       ? { cls: "idle", key: "status_unavailable" }
@@ -408,7 +483,7 @@ export class UtilityMeterCard extends HTMLElement {
           ? { cls: "warn", key: "status_high" }
           : { cls: "ok", key: "status_ok" };
     // No statistics for today yet (a source published a day late): nothing tells that today is normal, so no pill.
-    if (status.cls === "ok" && stats && periods.day.cur === null) status.hidden = true;
+    if (status.cls === "ok" && (c.last_complete || (stats && periods.day.cur === null))) status.hidden = true;
     const flowSt = this._s(c.flow_entity);
     const flow = flowSt ? { st: flowSt, v: num(flowSt), unit: flowSt.attributes.unit_of_measurement || "" } : null;
     // Flowing right now: the flow sensor when there is one, else the statistics of the current hour (or of the last one).
@@ -681,7 +756,7 @@ export class UtilityMeterCard extends HTMLElement {
       const v = m.periods[p];
       const cost = this._cost(m, v.cur);
       const cls = p === "day" && m.high ? " warn" : "";
-      return `<div class="tile clickable${cls}" role="button" tabindex="0" data-entity="${esc(v.entity)}"><div class="k">${esc(this._t(labels[p]))}</div><div class="v">${esc(
+      return `<div class="tile clickable${cls}" role="button" tabindex="0" data-entity="${esc(v.entity)}"><div class="k">${esc(v.label || this._t(labels[p]))}</div><div class="v">${esc(
         this._amount(m, v.cur),
       )}</div>${cost !== null ? `<div class="cost">${esc(this._money(cost))}</div>` : ""}${this._delta(v.cur, v.prev, this._t(`vs_${p}`))}</div>`;
     }).join("");
@@ -783,7 +858,8 @@ export class UtilityMeterCard extends HTMLElement {
     const c = this._config;
     const parts = [this._alerts(m), this._hero(m)];
     if (c.show_consumption !== false) parts.push(this._section("consumption", ICONS.calendar, this._t("consumption"), `<div class="tiles">${this._tiles(m)}</div>`));
-    if (c.show_chart !== false) parts.push(this._section("history", ICONS.stats, this._t("history"), this._chartHtml(m)));
+    if (c.reference_id && c.show_consumption !== false) parts.push(this._comparison(m));
+    if (c.show_chart !== false) parts.push(this._section("history", ICONS.stats, this._t(c.reference_id ? "meter_compare" : "history"), c.reference_id ? this._comparisonChart(m) : this._chartHtml(m)));
     if (m.leakOn) parts.push(this._section("night", ICONS.night, this._t("night"), this._nightHtml(m)));
     return `${this._style(m, FULL_STYLE + DIALOG_STYLE)}
       <ha-card>
@@ -879,12 +955,12 @@ export class UtilityMeterMiniCard extends UtilityMeterCard {
     const stat = (p, key) => {
       const x = m.periods[p];
       const cost = this._cost(m, x.cur);
-      return `<div class="ms clickable" role="button" tabindex="0" data-entity="${esc(x.entity)}"><div class="k">${esc(this._t(key))}</div><div class="v">${esc(this._amount(m, x.cur))}</div>${
+      return `<div class="ms clickable" role="button" tabindex="0" data-entity="${esc(x.entity)}"><div class="k">${esc(x.label || this._t(key))}</div><div class="v">${esc(this._amount(m, x.cur))}</div>${
         cost !== null ? `<div class="cost">${esc(this._money(cost))}</div>` : this._delta(x.cur, x.prev, this._t(`vs_${p}`))
       }</div>`;
     };
     let spark = "";
-    if (m.stats && c.show_chart !== false) {
+    if (!c.reference_id && m.stats && c.show_chart !== false) {
       const slots = chartSlots(m.stats, "week", m.now, m.fw);
       const max = Math.max(...slots.map((s) => s.value ?? 0)) || 1;
       const act = c.zoom === false ? `role="img"` : `role="button" tabindex="0" data-action="zoom"`;
@@ -901,7 +977,7 @@ export class UtilityMeterMiniCard extends UtilityMeterCard {
         ${this._header(m, index)}
         <div class="content">
           ${this._alerts(m)}
-          <div class="mini">${this._illustrated() ? "" : this._picture(m)}${c.show_consumption !== false ? stat("day", "today") + stat("month", "month") : ""}${spark}</div>
+          <div class="mini">${this._illustrated() ? "" : this._picture(m)}${c.show_consumption !== false ? c.reference_id ? this._comparison(m, true) : stat("day", "today") + stat("month", "month") : ""}${spark}</div>
           ${valve ? `<div class="acts">${flow}${valve}</div>` : flow}
         </div>
       </ha-card>`;

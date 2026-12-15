@@ -1,5 +1,12 @@
 // STRINGS — "ru"; a missing key falls back to English.
 export default {
+  last_complete: "Last complete day",
+  reference_id: "Reference statistic",
+  primary_name: "Meter name",
+  reference_name: "Reference name",
+  meter_compare: "Meter comparison",
+  partial: "Partial coverage",
+  no_overlap: "No common interval",
   meter_water: "Счётчик воды", meter_gas: "Счётчик газа", meter_electricity: "Счётчик электроэнергии", type_electricity: "Электричество", power: "Мощность", index: "Показания", today: "Сегодня", week: "Эта неделя", month: "Этот месяц", year: "Этот год",
   yesterday: "Вчера", last_week: "Прошлая неделя", last_month: "Прошлый месяц", last_year: "Прошлый год",
   vs_day: "к вчерашнему дню", vs_week: "к прошлой неделе", vs_month: "к прошлому месяцу", vs_year: "к прошлому году",

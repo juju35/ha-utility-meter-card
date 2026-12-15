@@ -1,5 +1,12 @@
 // STRINGS — "sk"; a missing key falls back to English.
 export default {
+  last_complete: "Last complete day",
+  reference_id: "Reference statistic",
+  primary_name: "Meter name",
+  reference_name: "Reference name",
+  meter_compare: "Meter comparison",
+  partial: "Partial coverage",
+  no_overlap: "No common interval",
   meter_water: "Vodomer", meter_gas: "Plynomer", meter_electricity: "Elektromer", type_electricity: "Elektrina", power: "Výkon", index: "Stav meradla", today: "Dnes", week: "Tento týždeň", month: "Tento mesiac", year: "Tento rok",
   yesterday: "Včera", last_week: "Minulý týždeň", last_month: "Minulý mesiac", last_year: "Minulý rok",
   vs_day: "oproti včerajšku", vs_week: "oproti minulému týždňu", vs_month: "oproti minulému mesiacu", vs_year: "oproti minulému roku",

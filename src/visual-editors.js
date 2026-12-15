@@ -112,6 +112,10 @@ export class UtilityMeterEditorBase extends HTMLElement {
         icon: "mdi:database",
         schema: [
           { name: "statistic_id", selector: { statistic: {} } },
+          { name: "last_complete", selector: { boolean: {} } },
+          { name: "reference_id", selector: { statistic: {} } },
+          { name: "primary_name", selector: { text: {} } },
+          { name: "reference_name", selector: { text: {} } },
           ...["today_entity", "week_entity", "month_entity", "year_entity"].map((name) => ({ name, selector: sensor() })),
         ],
       },

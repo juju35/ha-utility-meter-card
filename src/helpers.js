@@ -697,3 +697,44 @@ export const BANNER_STYLE = `
   /* Narrow card: no room for the scene beside the text, the background alone stays. */
   @container um-card (max-width: 320px) { .um-scene { display: none; } .htext { right: 32px; } }
 `;
+
+// #45: pass both series on the same Recorder grid, before moving daily rows to browser time.
+// Keep a gap even when both sources are missing a slot. Boundaries are absolute instants,
+// so a local day can span 23 or 25 hours. Reject duplicate rows instead of counting twice.
+export const compareMeters = (primary, reference, boundaries, now) => {
+  const unit = normUnit(reference.unit);
+  const from = normUnit(primary.unit);
+  if (![ENERGY_KWH, VOLUME_L].some((units) => Object.hasOwn(units, unit) && Object.hasOwn(units, from))) return null;
+  if (!Number.isFinite(now) || boundaries.some((t, i) => !Number.isFinite(t) || (i && t <= boundaries[i - 1]))) return null;
+  const index = (rows) => {
+    const map = new Map();
+    for (const row of rows) map.set(row.s, map.has(row.s) ? null : row);
+    return map;
+  };
+  const a = index(primary.rows);
+  const b = index(reference.rows);
+  const slots = [];
+  let total = 0;
+  let base = 0;
+  let end = null;
+  let count = 0;
+  for (let i = 1; i < boundaries.length && boundaries[i] <= now; i++) {
+    const s = boundaries[i - 1];
+    const e = boundaries[i];
+    const x = a.get(s);
+    const y = b.get(s);
+    if (x?.e !== e || y?.e !== e || !Number.isFinite(x.v) || !Number.isFinite(y.v)) {
+      slots.push({ s, e, primary: null, reference: null });
+      continue;
+    }
+    const value = convert(x.v, from, unit);
+    slots.push({ s, e, primary: value, reference: y.v });
+    total += value;
+    base += y.v;
+    end = e;
+    count++;
+  }
+  if (!count) return null;
+  const delta = total - base;
+  return { unit, primary: total, reference: base, delta, percent: base === 0 ? null : (100 * delta) / base, end, slots, count, partial: count < slots.length };
+};

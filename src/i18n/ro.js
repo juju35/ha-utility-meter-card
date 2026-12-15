@@ -1,5 +1,12 @@
 // STRINGS — "ro"; a missing key falls back to English.
 export default {
+  last_complete: "Last complete day",
+  reference_id: "Reference statistic",
+  primary_name: "Meter name",
+  reference_name: "Reference name",
+  meter_compare: "Meter comparison",
+  partial: "Partial coverage",
+  no_overlap: "No common interval",
   meter_water: "Contor de apă", meter_gas: "Contor de gaz", meter_electricity: "Contor de energie electrică", type_electricity: "Electricitate", power: "Putere", index: "Index", today: "Azi", week: "Săptămâna aceasta", month: "Luna aceasta", year: "Anul acesta",
   yesterday: "Ieri", last_week: "Săptămâna trecută", last_month: "Luna trecută", last_year: "Anul trecut",
   vs_day: "față de ieri", vs_week: "față de săptămâna trecută", vs_month: "față de luna trecută", vs_year: "față de anul trecut",

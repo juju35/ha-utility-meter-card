@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.5.0 - 2026-12-15
+
+### Features
+- Show the latest complete day on request and compare two statistics over matching hours. Include a signed difference, coverage and gaps.
+
 ## 1.4.5 - 2026-12-15
 
 ### Fixes

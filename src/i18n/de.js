@@ -1,5 +1,12 @@
 // STRINGS — "de"; a missing key falls back to English.
 export default {
+  last_complete: "Last complete day",
+  reference_id: "Reference statistic",
+  primary_name: "Meter name",
+  reference_name: "Reference name",
+  meter_compare: "Meter comparison",
+  partial: "Partial coverage",
+  no_overlap: "No common interval",
   meter_water: "Wasserzähler", meter_gas: "Gaszähler", meter_electricity: "Stromzähler", type_electricity: "Strom", power: "Leistung", index: "Zählerstand", today: "Heute", week: "Diese Woche", month: "Dieser Monat", year: "Dieses Jahr",
   yesterday: "Gestern", last_week: "Letzte Woche", last_month: "Letzter Monat", last_year: "Letztes Jahr",
   vs_day: "ggü. gestern", vs_week: "ggü. letzter Woche", vs_month: "ggü. letztem Monat", vs_year: "ggü. letztem Jahr",

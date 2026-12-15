@@ -1,5 +1,12 @@
 // STRINGS — "en" (the source every other language follows).
 export default {
+  last_complete: "Last complete day",
+  reference_id: "Reference statistic",
+  primary_name: "Meter name",
+  reference_name: "Reference name",
+  meter_compare: "Meter comparison",
+  partial: "Partial coverage",
+  no_overlap: "No common interval",
   meter_water: "Water meter",
   meter_gas: "Gas meter",
   meter_electricity: "Electricity meter",

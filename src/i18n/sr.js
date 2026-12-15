@@ -1,5 +1,12 @@
 // STRINGS — "sr"; a missing key falls back to English.
 export default {
+  last_complete: "Последњи цео дан",
+  reference_id: "Референтна статистика",
+  primary_name: "Назив бројила",
+  reference_name: "Назив референце",
+  meter_compare: "Поређење бројила",
+  partial: "Делимична покривеност",
+  no_overlap: "Нема заједничког периода",
   meter_water: "Водомер", meter_gas: "Гасомер", meter_electricity: "Бројило струје", type_electricity: "Струја", power: "Снага", index: "Стање бројила", today: "Данас", week: "Ове недеље", month: "Овог месеца", year: "Ове године",
   yesterday: "Јуче", last_week: "Прошле недеље", last_month: "Прошлог месеца", last_year: "Прошле године",
   vs_day: "у односу на јуче", vs_week: "у односу на прошлу недељу", vs_month: "у односу на прошли месец", vs_year: "у односу на прошлу годину",
