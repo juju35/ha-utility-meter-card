@@ -3,6 +3,7 @@ export default {
   last_complete: "Последњи цео дан",
   reference_id: "Референтна статистика",
   primary_name: "Назив бројила",
+  reference_label: "Референца",
   reference_name: "Назив референце",
   meter_compare: "Поређење бројила",
   partial: "Делимична покривеност",

@@ -3,6 +3,7 @@ export default {
   last_complete: "Dernier jour complet",
   reference_id: "Statistique de référence",
   primary_name: "Nom du compteur",
+  reference_label: "Référence",
   reference_name: "Nom de la référence",
   meter_compare: "Comparaison des compteurs",
   partial: "Couverture partielle",

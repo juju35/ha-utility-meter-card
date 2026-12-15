@@ -3,6 +3,7 @@ export default {
   last_complete: "Last complete day",
   reference_id: "Reference statistic",
   primary_name: "Meter name",
+  reference_label: "Еталон",
   reference_name: "Reference name",
   meter_compare: "Meter comparison",
   partial: "Partial coverage",
