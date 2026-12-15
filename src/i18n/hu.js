@@ -1,5 +1,12 @@
 // STRINGS — "hu"; a missing key falls back to English.
 export default {
+  last_complete: "Last complete day",
+  reference_id: "Reference statistic",
+  primary_name: "Meter name",
+  reference_name: "Reference name",
+  meter_compare: "Meter comparison",
+  partial: "Partial coverage",
+  no_overlap: "No common interval",
   meter_water: "Vízóra", meter_gas: "Gázóra", meter_electricity: "Villanyóra", type_electricity: "Áram", power: "Teljesítmény", index: "Mérőállás", today: "Ma", week: "Ezen a héten", month: "Ebben a hónapban", year: "Ebben az évben",
   yesterday: "Tegnap", last_week: "Múlt hét", last_month: "Múlt hónap", last_year: "Tavaly",
   vs_day: "a tegnapihoz képest", vs_week: "a múlt héthez képest", vs_month: "a múlt hónaphoz képest", vs_year: "a tavalyihoz képest",

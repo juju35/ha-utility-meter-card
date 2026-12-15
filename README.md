@@ -410,3 +410,16 @@ Contributions for additional languages are welcome!
 If you find this project useful, you can support its development:
 
 <a href="https://buymeacoffee.com/julienstep9"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="50"></a>
+
+### Delayed statistics and a second meter (#44, #45)
+
+```yaml
+type: custom:utility-meter-card
+entity: sensor.ecojoko_energy
+reference_id: "linky:00000000000000"
+primary_name: Ecojoko
+reference_name: Enedis
+last_complete: true
+```
+
+Both cards can show the latest complete day instead of today with `last_complete`. This requires hourly changes for every hour of that day, including on clock changes. The card looks back up to 15 complete days. Set `reference_id` for a signed primary minus reference difference over the last seven closed days, or the latest complete common day with `last_complete`. Recorder must supply both series in the requested meter unit. Use compatible statistics. Missing hours break both curves and stay out of both totals. A zero reference leaves the percentage blank. Remove the reference to restore the usual history.

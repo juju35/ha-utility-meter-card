@@ -1,5 +1,12 @@
 // STRINGS — "bg"; a missing key falls back to English.
 export default {
+  last_complete: "Last complete day",
+  reference_id: "Reference statistic",
+  primary_name: "Meter name",
+  reference_name: "Reference name",
+  meter_compare: "Meter comparison",
+  partial: "Partial coverage",
+  no_overlap: "No common interval",
   meter_water: "Водомер", meter_gas: "Газомер", meter_electricity: "Електромер", type_electricity: "Електричество", power: "Мощност", index: "Показание", today: "Днес", week: "Тази седмица", month: "Този месец", year: "Тази година",
   yesterday: "Вчера", last_week: "Миналата седмица", last_month: "Миналия месец", last_year: "Миналата година",
   vs_day: "спрямо вчера", vs_week: "спрямо миналата седмица", vs_month: "спрямо миналия месец", vs_year: "спрямо миналата година",

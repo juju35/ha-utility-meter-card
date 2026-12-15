@@ -1,5 +1,12 @@
 // STRINGS — "uk"; a missing key falls back to English.
 export default {
+  last_complete: "Last complete day",
+  reference_id: "Reference statistic",
+  primary_name: "Meter name",
+  reference_name: "Reference name",
+  meter_compare: "Meter comparison",
+  partial: "Partial coverage",
+  no_overlap: "No common interval",
   meter_water: "Лічильник води", meter_gas: "Лічильник газу", meter_electricity: "Лічильник електроенергії", type_electricity: "Електрика", power: "Потужність", index: "Показники", today: "Сьогодні", week: "Цей тиждень", month: "Цей місяць", year: "Цей рік",
   yesterday: "Учора", last_week: "Минулий тиждень", last_month: "Минулий місяць", last_year: "Минулий рік",
   vs_day: "до вчора", vs_week: "до минулого тижня", vs_month: "до минулого місяця", vs_year: "до минулого року",

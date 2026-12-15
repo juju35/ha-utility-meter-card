@@ -1,5 +1,12 @@
 // STRINGS — "el"; a missing key falls back to English.
 export default {
+  last_complete: "Last complete day",
+  reference_id: "Reference statistic",
+  primary_name: "Meter name",
+  reference_name: "Reference name",
+  meter_compare: "Meter comparison",
+  partial: "Partial coverage",
+  no_overlap: "No common interval",
   meter_water: "Μετρητής νερού", meter_gas: "Μετρητής αερίου", meter_electricity: "Μετρητής ηλεκτρικού", type_electricity: "Ηλεκτρικό", power: "Ισχύς", index: "Ένδειξη", today: "Σήμερα", week: "Αυτή την εβδομάδα", month: "Αυτόν τον μήνα", year: "Φέτος",
   yesterday: "Χθες", last_week: "Προηγούμενη εβδομάδα", last_month: "Προηγούμενος μήνας", last_year: "Πέρσι",
   vs_day: "σε σχέση με χθες", vs_week: "σε σχέση με την προηγούμενη εβδομάδα", vs_month: "σε σχέση με τον προηγούμενο μήνα", vs_year: "σε σχέση με πέρσι",

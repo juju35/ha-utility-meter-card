@@ -1,5 +1,12 @@
 // STRINGS — "lv"; a missing key falls back to English.
 export default {
+  last_complete: "Last complete day",
+  reference_id: "Reference statistic",
+  primary_name: "Meter name",
+  reference_name: "Reference name",
+  meter_compare: "Meter comparison",
+  partial: "Partial coverage",
+  no_overlap: "No common interval",
   meter_water: "Ūdens skaitītājs", meter_gas: "Gāzes skaitītājs", meter_electricity: "Elektrības skaitītājs", type_electricity: "Elektrība", power: "Jauda", index: "Rādījums", today: "Šodien", week: "Šonedēļ", month: "Šomēnes", year: "Šogad",
   yesterday: "Vakar", last_week: "Pagājušajā nedēļā", last_month: "Pagājušajā mēnesī", last_year: "Pagājušajā gadā",
   vs_day: "salīdzinot ar vakardienu", vs_week: "salīdzinot ar pagājušo nedēļu", vs_month: "salīdzinot ar pagājušo mēnesi", vs_year: "salīdzinot ar pagājušo gadu",

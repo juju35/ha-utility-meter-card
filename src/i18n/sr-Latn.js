@@ -1,5 +1,12 @@
 // STRINGS — "sr-Latn"; a missing key falls back to English.
 export default {
+  last_complete: "Last complete day",
+  reference_id: "Reference statistic",
+  primary_name: "Meter name",
+  reference_name: "Reference name",
+  meter_compare: "Meter comparison",
+  partial: "Partial coverage",
+  no_overlap: "No common interval",
   meter_water: "Vodomer", meter_gas: "Gasomer", meter_electricity: "Brojilo struje", type_electricity: "Struja", power: "Snaga", index: "Stanje brojila", today: "Danas", week: "Ove nedelje", month: "Ovog meseca", year: "Ove godine",
   yesterday: "Juče", last_week: "Prošle nedelje", last_month: "Prošlog meseca", last_year: "Prošle godine",
   vs_day: "u odnosu na juče", vs_week: "u odnosu na prošlu nedelju", vs_month: "u odnosu na prošli mesec", vs_year: "u odnosu na prošlu godinu",

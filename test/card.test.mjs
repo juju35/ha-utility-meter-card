@@ -709,3 +709,18 @@ test("#44 the mini card hides today and this month with show_consumption: false"
   assert.doesNotMatch(html(), /<div class="k">This month<\/div>/);
   assert.match(html(), /class="spark/);
 });
+
+test("#44 #45 common complete day, signed comparison and gaps", async () => {
+  const id = "sensor.electricity_meter";
+  const stats = (msg) => {
+    const a = delayed(msg);
+    return { ...a, "linky:test": a[id].map((r) => ({...r, change: 1})) };
+  };
+  for (const Card of [um.Card, um.MiniCard]) {
+    const { card, html } = await newCard({entity:id, last_complete:true, reference_id:"linky:test", reference_name:"Enedis"}, {stats,Card});
+    assert.equal(card._m.periods.day.cur,12);
+    assert.match(html(),/Enedis/);
+    assert.match(html(),/-50 %/);
+    assert.doesNotMatch(html(),/chip-text">Normal/);
+  }
+});

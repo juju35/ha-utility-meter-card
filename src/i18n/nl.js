@@ -1,5 +1,12 @@
 // STRINGS — "nl"; a missing key falls back to English.
 export default {
+  last_complete: "Last complete day",
+  reference_id: "Reference statistic",
+  primary_name: "Meter name",
+  reference_name: "Reference name",
+  meter_compare: "Meter comparison",
+  partial: "Partial coverage",
+  no_overlap: "No common interval",
   meter_water: "Watermeter", meter_gas: "Gasmeter", meter_electricity: "Elektriciteitsmeter", type_electricity: "Elektriciteit", power: "Vermogen", index: "Meterstand", today: "Vandaag", week: "Deze week", month: "Deze maand", year: "Dit jaar",
   yesterday: "Gisteren", last_week: "Vorige week", last_month: "Vorige maand", last_year: "Vorig jaar",
   vs_day: "t.o.v. gisteren", vs_week: "t.o.v. vorige week", vs_month: "t.o.v. vorige maand", vs_year: "t.o.v. vorig jaar",
