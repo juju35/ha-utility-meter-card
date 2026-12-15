@@ -407,6 +407,8 @@ export class UtilityMeterCard extends HTMLElement {
         : high
           ? { cls: "warn", key: "status_high" }
           : { cls: "ok", key: "status_ok" };
+    // No statistics for today yet (a source published a day late): nothing tells that today is normal, so no pill.
+    if (status.cls === "ok" && stats && periods.day.cur === null) status.hidden = true;
     const flowSt = this._s(c.flow_entity);
     const flow = flowSt ? { st: flowSt, v: num(flowSt), unit: flowSt.attributes.unit_of_measurement || "" } : null;
     // Flowing right now: the flow sensor when there is one, else the statistics of the current hour (or of the last one).
@@ -549,7 +551,9 @@ export class UtilityMeterCard extends HTMLElement {
     const c = this._config;
     const text = this._t(m.status.key);
     const chipEntity = m.sensorWet ? c.leak_entity : m.id;
-    const chip = `<span class="chip clickable ${m.status.cls}" role="button" tabindex="0" data-entity="${esc(chipEntity)}" title="${esc(text)}" aria-label="${esc(text)}"><span class="dot"></span><span class="chip-text">${esc(text)}</span></span>`;
+    const chip = m.status.hidden
+      ? ""
+      : `<span class="chip clickable ${m.status.cls}" role="button" tabindex="0" data-entity="${esc(chipEntity)}" title="${esc(text)}" aria-label="${esc(text)}"><span class="dot"></span><span class="chip-text">${esc(text)}</span></span>`;
     const icon = `<div class="type-icon ${this._iconState(m)}">${svgIcon(ICONS[m.type])}</div>`;
     const name = `<div class="name">${esc(c.title || m.st.attributes.friendly_name || m.id)}</div>`;
     if (!this._illustrated()) {
@@ -629,7 +633,7 @@ export class UtilityMeterCard extends HTMLElement {
     if (this._config.show_picture === false) return "";
     const high = m.type === "electricity" && m.high ? " high" : "";
     const cls = `${m.active ? " active" : ""}${m.leak ? " leak" : ""}${high}`;
-    const label = `${this._t(`meter_${m.type}`)} · ${this._t(m.status.key)}`;
+    const label = m.status.hidden ? this._t(`meter_${m.type}`) : `${this._t(`meter_${m.type}`)} · ${this._t(m.status.key)}`;
     let art = this._art(m);
     let style = "";
     if (banner) {
@@ -897,7 +901,7 @@ export class UtilityMeterMiniCard extends UtilityMeterCard {
         ${this._header(m, index)}
         <div class="content">
           ${this._alerts(m)}
-          <div class="mini">${this._illustrated() ? "" : this._picture(m)}${stat("day", "today")}${stat("month", "month")}${spark}</div>
+          <div class="mini">${this._illustrated() ? "" : this._picture(m)}${c.show_consumption !== false ? stat("day", "today") + stat("month", "month") : ""}${spark}</div>
           ${valve ? `<div class="acts">${flow}${valve}</div>` : flow}
         </div>
       </ha-card>`;

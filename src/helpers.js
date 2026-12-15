@@ -226,6 +226,14 @@ export const todayOf = (stats, now) => {
   return stats.hourly.length ? sumFrom(stats.hourly, day, Infinity) : sumFrom(stats.daily, day, Infinity);
 };
 
+// A span [from, to) has data when a row of the statistics starts in it. One without any row has no value (null, shown
+// as "—"), not 0: a source imported a day late (Enedis through HA Linky, Gazpar, Suez) has nothing for today yet. A real
+// zero still comes as a row with a change of 0. The one exception is a span that started less than 1 h 30 ago on a
+// source that is up to date (its data reaches the span's start): the recorder compiles an hour only once it is over.
+export const STAT_GRACE = 1.5 * HOUR;
+export const hasData = (stats, rows, from, to, now) =>
+  anyFrom(rows, from, to) || (now - from < STAT_GRACE && from <= now && coverageEnd(stats, now) >= from);
+
 // Current period so far and the previous one up to the same point: the same time elapsed since its start as the
 // current period's data covers (up to now with `live`, when the current value comes from a live helper), never past
 // the previous period's own end (31 March against February).
@@ -235,7 +243,9 @@ export const periodValues = (stats, kind, now, fw, live = false) => {
   const day = startOfDay(now);
   const today = todayOf(stats, now);
   const fine = kind === "day" && stats.hourly.length ? stats.hourly : stats.daily;
-  const cur = kind === "day" ? today : sumFrom(stats.daily, start, day) + today;
+  const todayRows = stats.hourly.length ? stats.hourly : stats.daily;
+  const seen = kind === "day" ? hasData(stats, todayRows, day, Infinity, now) : anyFrom(stats.daily, start, day) || hasData(stats, todayRows, day, Infinity, now);
+  const cur = !seen ? null : kind === "day" ? today : sumFrom(stats.daily, start, day) + today;
   const elapsed = (live ? now : coverageEnd(stats, now)) - start;
   const has = elapsed > 0 && anyFrom(fine, prev, start);
   return { cur, prev: has ? sumOverlap(fine, prev, Math.min(start, prev + elapsed)) : null, start };
@@ -247,20 +257,24 @@ export const chartSlots = (stats, kind, now, fw) => {
   const start = periodStart(kind, now, fw);
   const day = startOfDay(now);
   const today = todayOf(stats, now);
+  const todayRows = stats.hourly.length ? stats.hourly : stats.daily;
   const slots = [];
-  const cur = (from, to) => (from > now ? null : sumFrom(stats.daily, from, Math.min(to, day)) + (day >= from && day < to ? today : 0));
+  // A slot without any row has no value (see hasData): no bar, "—" in its label.
+  const seen = (from, to) => anyFrom(stats.daily, from, Math.min(to, day)) || (day >= from && day < to && hasData(stats, todayRows, day, Infinity, now));
+  const cur = (from, to) => (from > now || !seen(from, to) ? null : sumFrom(stats.daily, from, Math.min(to, day)) + (day >= from && day < to ? today : 0));
+  const past = (rows, from, to) => (anyFrom(rows, from, to) ? sumFrom(rows, from, to) : null);
   if (kind === "day") {
     for (let h = 0; h < 24; h++) {
       const from = start + h * HOUR;
-      const value = from > now ? null : sumFrom(stats.hourly, from, from + HOUR);
+      const value = from > now || !hasData(stats, stats.hourly, from, from + HOUR, now) ? null : sumFrom(stats.hourly, from, from + HOUR);
       const p = addDays(from, -1);
-      slots.push({ from, to: from + HOUR, value, prev: sumFrom(stats.hourly, p, p + HOUR) });
+      slots.push({ from, to: from + HOUR, value, prev: past(stats.hourly, p, p + HOUR) });
     }
   } else if (kind === "week") {
     for (let i = 0; i < 7; i++) {
       const from = addDays(start, i);
       const to = addDays(start, i + 1);
-      slots.push({ from, to, value: cur(from, to), prev: sumFrom(stats.daily, addDays(from, -7), addDays(from, -6)) });
+      slots.push({ from, to, value: cur(from, to), prev: past(stats.daily, addDays(from, -7), addDays(from, -6)) });
     }
   } else if (kind === "month") {
     const end = startOfMonth(start, 1);
@@ -268,13 +282,13 @@ export const chartSlots = (stats, kind, now, fw) => {
     for (let from = start, i = 0; from < end; from = addDays(start, ++i)) {
       const to = addDays(start, i + 1);
       const p = addDays(prevStart, i);
-      slots.push({ from, to, value: cur(from, to), prev: p < start ? sumFrom(stats.daily, p, addDays(prevStart, i + 1)) : null });
+      slots.push({ from, to, value: cur(from, to), prev: p < start ? past(stats.daily, p, addDays(prevStart, i + 1)) : null });
     }
   } else {
     for (let m = 0; m < 12; m++) {
       const from = startOfMonth(start, m);
       const to = startOfMonth(start, m + 1);
-      slots.push({ from, to, value: cur(from, to), prev: sumFrom(stats.daily, startOfMonth(start, m - 12), startOfMonth(start, m - 11)) });
+      slots.push({ from, to, value: cur(from, to), prev: past(stats.daily, startOfMonth(start, m - 12), startOfMonth(start, m - 11)) });
     }
   }
   return slots;

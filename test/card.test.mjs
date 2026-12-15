@@ -658,3 +658,54 @@ test("charter: no filled button — an outline on a see-through face, at rest an
   assert.match(css, /\.btn\.crit \{[^}]*border-color: color-mix\(in srgb, var\(--um-crit\) 60%, transparent\)/);
   assert.match(css, /\.tile \{[^}]*border-radius: 10px/);
 });
+
+// #44: statistics imported a day late (Enedis through HA Linky): yesterday complete, nothing yet for today.
+const delayed = (msg) => {
+  const start = Date.parse(msg.start_time);
+  const end = Math.min(Date.parse(msg.end_time), Date.parse("2026-11-12T00:00:00Z"));
+  const rows = [];
+  const step = msg.period === "hour" ? HOUR : 24 * HOUR;
+  for (let t = start; t < end; t += step) rows.push({ start: t, end: t + step, change: step === HOUR ? 0.5 : 12 });
+  return { "sensor.electricity_meter": rows };
+};
+
+test("#44 no statistics for today yet: no value, no comparison and no Normal pill, not 0", async () => {
+  for (const Card of [um.Card, um.MiniCard]) {
+    const { card, html } = await newCard({ entity: "sensor.electricity_meter" }, { stats: delayed, Card });
+    assert.equal(card._m.periods.day.cur, null);
+    assert.match(html(), /<div class="k">Today<\/div><div class="v">—<\/div>/);
+    assert.doesNotMatch(html(), /<div class="k">Today<\/div><div class="v">0 kWh/);
+    assert.doesNotMatch(html(), /chip-text">Normal</);
+    // This month still has its days up to yesterday.
+    assert.ok(card._m.periods.month.cur > 0);
+  }
+  // A real zero still reads 0, with its pill.
+  const zero = await newCard({ entity: "sensor.electricity_meter" }, { stats: flat(0, "sensor.electricity_meter") });
+  assert.equal(zero.card._m.periods.day.cur, 0);
+  assert.match(zero.html(), /<div class="k">Today<\/div><div class="v">0 kWh/);
+  assert.match(zero.html(), /chip-text">Normal</);
+});
+
+test("#44 chart: slots without statistics have no value, a slot with a 0 keeps it", () => {
+  const rows = (period) => delayed({ start_time: period === "hour" ? "2026-11-10T00:00:00Z" : "2025-01-01T00:00:00Z", end_time: NOW, period })["sensor.electricity_meter"];
+  const stats = { hourly: um.statRows(rows("hour")), daily: um.statRows(rows("day"), true) };
+  const week = um.chartSlots(stats, "week", now, 1);
+  assert.deepEqual(plain(week.map((s) => s.value)), [12, 12, 12, null, null, null, null]);
+  assert.ok(um.chartSlots(stats, "day", now, 1).every((s) => s.value === null));
+  const zero = { hourly: um.statRows(flat(0)({ start_time: "2026-11-10T00:00:00Z", end_time: NOW, period: "hour" })["sensor.water_meter"]), daily: [] };
+  assert.equal(um.chartSlots(zero, "day", now, 1)[3].value, 0);
+});
+
+test("#44 an up-to-date source keeps 0 in the first hour of the day, before the recorder compiles it", () => {
+  const early = Date.parse("2026-11-12T00:30:00Z");
+  const hourly = [];
+  for (let t = Date.parse("2026-11-11T00:00:00Z"); t < Date.parse("2026-11-12T00:00:00Z"); t += HOUR) hourly.push({ start: t, change: 1 });
+  assert.equal(um.periodValues({ hourly: um.statRows(hourly), daily: [] }, "day", early, 1).cur, 0);
+});
+
+test("#44 the mini card hides today and this month with show_consumption: false", async () => {
+  const { html } = await newCard({ show_consumption: false }, { Card: um.MiniCard });
+  assert.doesNotMatch(html(), /<div class="k">Today<\/div>/);
+  assert.doesNotMatch(html(), /<div class="k">This month<\/div>/);
+  assert.match(html(), /class="spark/);
+});

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.5 - 2026-12-15
+
+### Fixes
+- **No data is no longer shown as 0** (#44): a period or a chart bar without any statistics row (a source published a day late, as Enedis through HA Linky, Gazpar or Suez, has nothing for today yet) reads "—" with no comparison and no bar, instead of 0, and the "Normal" status pill is left out while today has no data. A real zero, sent as a row with a change of 0, still reads 0; an up-to-date source keeps 0 in the first hour of a period, before the recorder compiles it.
+- **The mini card follows `show_consumption: false`** (#44): Today and This month are hidden, as on the full card.
+
 ## 1.4.4 - 2026-12-10
 
 ### Fixes
