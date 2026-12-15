@@ -351,7 +351,7 @@ export class UtilityMeterCard extends HTMLElement {
     const end = new Date(result.end).toLocaleString(this._locale(), { timeZone: this._hass.config?.time_zone, day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
     const period = c.last_complete ? data.latest.label : data.week[0].label + " → " + end;
     const delta = signed(result.delta, 3) + " " + esc(result.unit) + (result.percent == null ? "" : " (" + signed(result.percent, 1) + " %)");
-    const values = mini ? "" : `<div class="tiles"><div class="tile"><div class="k">${name}</div><b>${fmtNum(result.primary, this._locale(), 3)} ${esc(result.unit)}</b></div><div class="tile"><div class="k">${ref} · ${esc(this._t("reference_name"))}</div><b>${fmtNum(result.reference, this._locale(), 3)} ${esc(result.unit)}</b></div></div>`;
+    const values = mini ? "" : `<div class="tiles"><div class="tile"><div class="k">${name}</div><b>${fmtNum(result.primary, this._locale(), 3)} ${esc(result.unit)}</b></div><div class="tile"><div class="k">${ref} · ${esc(this._t("reference_label"))}</div><b>${fmtNum(result.reference, this._locale(), 3)} ${esc(result.unit)}</b></div></div>`;
     return `<div class="ms" style="overflow-wrap:anywhere">${values}<div class="k">${esc(period)} · ${name} − ${ref}</div><b>${delta}</b>${result.partial ? "<div>" + esc(this._t("partial")) + " · " + result.count + "/" + result.slots.length + " h</div>" : ""}</div>`;
   }
 
@@ -364,7 +364,13 @@ export class UtilityMeterCard extends HTMLElement {
     const points = result.slots;
     const max = Math.max(0.001, ...points.flatMap((p) => [Math.abs(p.primary), Math.abs(p.reference)]));
     const neg = points.some((p) => p.primary < 0 || p.reference < 0);
-    const graph = (key, color) => {
+    const dark = this._hass.themes?.darkMode;
+    const primary = dark ? "#73c7ff" : "#0064ad";
+    const reference = dark ? "#ffb454" : "#a84600";
+    const stroke = (key) => key === "primary" ? `stroke="${primary}"` : `stroke="${reference}" stroke-dasharray="5 5"`;
+    const legend = (key, name) =>
+      `<b><svg aria-hidden="true" width="26" height="10"><path d="M1 5H25" ${stroke(key)} stroke-width="3"/></svg> ${esc(name)}</b>`;
+    const graph = (key) => {
       let move = true;
       const path = points.map((p, i) => {
         if (p[key] == null) { move = true; return ""; }
@@ -372,9 +378,9 @@ export class UtilityMeterCard extends HTMLElement {
         move = false;
         return cmd + (4 + 332*i/(points.length-1)).toFixed(2) + " " + ((neg ? 49 : 94) - (neg ? 44 : 88)*p[key]/max).toFixed(2) + "l0.01 0";
       }).join("");
-      return `<path d="${path}" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round"/>`;
+      return `<path d="${path}" fill="none" ${stroke(key)} stroke-width="2" stroke-linecap="round"/>`;
     };
-    return `<div style="overflow-wrap:anywhere"><b style="color:var(--um-ok)">● ${esc(this._config.primary_name || this._statId())}</b> · <b style="color:var(--um-accent)">● ${esc(this._config.reference_name || this._config.reference_id)}</b> · ${esc(result.unit)}<svg viewBox="0 0 340 100" style="width:100%;height:auto;display:block">${graph("primary","var(--um-ok)")}${graph("reference","var(--um-accent)")}</svg>${esc(period)}${result.partial ? " · " + esc(this._t("partial")) : ""}</div>`;
+    return `<div style="overflow-wrap:anywhere">${legend("primary", this._config.primary_name || this._statId())} · ${legend("reference", this._config.reference_name || this._config.reference_id)} · ${esc(result.unit)}<svg viewBox="0 0 340 100" style="width:100%;height:auto;display:block">${graph("primary")}${graph("reference")}</svg>${esc(period)}${result.partial ? " · " + esc(this._t("partial")) : ""}</div>`;
   }
 
   _hasStats() {

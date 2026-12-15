@@ -774,3 +774,28 @@ test("#45: incompatible metadata disables comparison only", async () => {
   assert.match(html(), /No common interval/);
   assert.equal(card._m.periods.day.cur, 12);
 });
+
+test("#45: French reference caption and distinct chart strokes in both themes", async () => {
+  const entity = "sensor.electricity_meter";
+  const config = { entity, language: "fr", reference_id: "linky:test", reference_name: "Enedis" };
+  const stats = (msg) => {
+    if (msg.type === "recorder/get_statistics_metadata") {
+      return msg.statistic_ids.map((statistic_id) => ({ statistic_id, statistics_unit_of_measurement: "kWh" }));
+    }
+    const rows = delayed(msg)[entity];
+    return { [entity]: rows, "linky:test": rows };
+  };
+  for (const darkMode of [true, false]) {
+    const { card, html } = await newCard(config, { stats, extra: { themes: { darkMode } } });
+    assert.match(html(), /Enedis · Référence/);
+    assert.equal(card._t("reference_name"), "Nom de la référence");
+    const chart = card._comparisonChart(card._m);
+    const strokes = [...chart.matchAll(/stroke="(#[0-9a-f]+)"( stroke-dasharray="[^"]+")?/g)];
+    assert.equal(strokes.length, 4);
+    assert.notEqual(strokes[0][1], strokes[1][1]);
+    assert.equal(strokes[0][2], undefined);
+    assert.ok(strokes[1][2]);
+    assert.equal(strokes[0][0], strokes[2][0]);
+    assert.equal(strokes[1][0], strokes[3][0]);
+  }
+});
