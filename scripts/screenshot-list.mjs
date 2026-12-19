@@ -6,6 +6,8 @@ import { electricityFlowing, gasFlowing, waterFlowing } from "./mock-states.mjs"
 const water = { entity: "sensor.water_meter", flow_entity: "sensor.water_flow", price_entity: "sensor.water_price" };
 const gas = { entity: "sensor.gas_meter", flow_entity: "sensor.gas_flow", price: 0.105, price_unit: "energy", chart_period: "year" };
 const leak = { entity: "sensor.cottage_water_meter", leak_entity: "binary_sensor.cottage_leak", valve_entity: "valve.cottage_main_water", price: 3.9, chart_period: "day" };
+// A running toilet since this morning: water flowing every hour without a break and far above the usual.
+const running = { entity: "sensor.water_meter_flat", price: 3.9, chart_period: "day" };
 const elec = { entity: "sensor.electricity_meter", flow_entity: "sensor.electricity_power", price_entity: "sensor.electricity_price" };
 
 const twins = (file, type, width, config, extra = {}, first = "light") => {
@@ -21,6 +23,7 @@ export const shots = [
   ...twins("card-gas", "utility-meter-card", 460, gas, {}, "dark"),
   ...twins("card-electricity", "utility-meter-card", 460, { ...elec, picture_style: "digital" }, {}, "dark"),
   ...twins("card-leak", "utility-meter-card", 460, leak),
+  ...twins("card-running", "utility-meter-card", 460, running, {}, "dark"),
   ...twins("card-popup", "utility-meter-card", 460, water, { clicks: ['[data-action="slot"][data-index="2"]'] }, "dark"),
   ...twins("card-month", "utility-meter-card", 460, { ...water, chart_period: "month", collapsed: ["consumption"] }),
   ...twins("mini-card", "utility-meter-mini-card", 380, water),

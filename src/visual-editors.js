@@ -71,7 +71,7 @@ export class UtilityMeterEditorBase extends HTMLElement {
       { type: "grid", name: "", schema: toggles.map((name) => ({ name, selector: { boolean: {} } })) },
       {
         name: "collapsed",
-        selector: { select: { multiple: true, mode: "list", options: SECTIONS.map((value) => ({ value, label: tr(value) })) } },
+        selector: { select: { multiple: true, mode: "list", options: SECTIONS.map((value) => ({ value, label: tr(value === "night" ? "watch" : value) })) } },
       },
       {
         type: "expandable",
@@ -98,6 +98,9 @@ export class UtilityMeterEditorBase extends HTMLElement {
           { name: "leak_start", selector: { time: {} } },
           { name: "leak_end", selector: { time: {} } },
           { name: "leak_threshold", selector: { number: { min: 0, step: "any", mode: "box" } } },
+          { name: "continuous_hours", selector: { number: { min: 2, max: 48, step: 1, mode: "box", unit_of_measurement: "h" } } },
+          { name: "continuous_threshold", selector: { number: { min: 0, step: "any", mode: "box" } } },
+          { name: "abnormal_ratio", selector: { number: { min: 0, max: 10, step: 0.5, mode: "box" } } },
           { name: "daily_limit", selector: { number: { min: 0, step: "any", mode: "box" } } },
           { name: "flow_entity", selector: sensor() },
           { name: "leak_entity", selector: { entity: { domain: "binary_sensor" } } },

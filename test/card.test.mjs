@@ -217,12 +217,12 @@ test("the full card shows the index, the periods with cost and comparison, the c
   assert.equal(h.match(/data-action="slot"/g).length, 7);
   assert.match(h, /data-section="night" aria-expanded="false"/);
   assert.match(h, /Flow 0 L\/min/);
-  // Two statistics requests: hourly from two days back and daily from the 1st of January of last year.
+  // Two statistics requests: hourly from eight days back (the usual use of the last 7 days) and daily from the 1st of January of last year.
   const ws = hass.calls.filter((c) => c[0] === "ws").map((c) => c[1]);
   assert.deepEqual(
     plain(ws.map((m) => [m.type, m.period, m.start_time, m.statistic_ids, m.types])),
     [
-      ["recorder/statistics_during_period", "hour", "2026-11-10T00:00:00.000Z", ["sensor.water_meter"], ["change"]],
+      ["recorder/statistics_during_period", "hour", "2026-11-04T00:00:00.000Z", ["sensor.water_meter"], ["change"]],
       ["recorder/statistics_during_period", "day", "2025-01-01T00:00:00.000Z", ["sensor.water_meter"], ["change"]],
     ],
   );
@@ -527,7 +527,7 @@ test("stub config and default meter: cumulative water meter first", () => {
   assert.deepEqual({ ...um.Card.getStubConfig({ states }) }, { entity: "sensor.cottage_water_meter" });
   assert.deepEqual(
     plain(um.listMeters({ states }).map((s) => s.entity_id)),
-    ["sensor.cottage_water_meter", "sensor.water_meter", "sensor.gas_meter", "sensor.electricity_meter"],
+    ["sensor.cottage_water_meter", "sensor.water_meter", "sensor.water_meter_flat", "sensor.gas_meter", "sensor.electricity_meter"],
   );
 });
 
@@ -798,4 +798,41 @@ test("#45: French reference caption and distinct chart strokes in both themes", 
     assert.equal(strokes[0][0], strokes[2][0]);
     assert.equal(strokes[1][0], strokes[3][0]);
   }
+});
+
+test("water by day: a flow that never stopped for 8 h and a use far above the usual raise their alerts", async () => {
+  const { card, html } = await newCard({ entity: "sensor.water_meter_flat" });
+  const m = card._m;
+  assert.equal(m.run.hours, 8, "06:00 to 14:00");
+  assert.equal(m.continuous, true);
+  assert.equal(m.abnormal, true);
+  assert.ok(m.usual.today / m.usual.usual > 2.5, `${m.usual.today} vs ${m.usual.usual}`);
+  const h = html();
+  assert.match(h, /Continuous flow/);
+  assert.match(h, /Water has been flowing for 8 h without a break: at least \d+ L every hour since 06:00 AM/);
+  assert.match(h, /Unusual use: 341 L today by 02:30 PM, 3.6× the usual 96 L/);
+  assert.match(h, /Leak monitoring/);
+  // The same total as the Today tile: the current hour's partial statistics counted on both sides.
+  assert.equal(m.usual.today, m.periods.day.cur);
+  assert.match(h, /data-section="night" aria-expanded="true"/, "unfolded on a suspected leak");
+});
+
+test("water by day: a household's use stops within 8 h and stays usual — no alert; abnormal_ratio 0 turns that check off", async () => {
+  const { card, html } = await newCard();
+  assert.equal(card._m.continuous, false);
+  assert.equal(card._m.abnormal, false);
+  assert.doesNotMatch(html(), /without a break:/);
+  const off = await newCard({ entity: "sensor.water_meter_flat", abnormal_ratio: 0, continuous_hours: 12 });
+  assert.equal(off.card._m.abnormal, false);
+  assert.equal(off.card._m.continuous, false, "8 h < 12 h");
+});
+
+test("eight days of hourly statistics only for a water meter watched for leaks", async () => {
+  const start = async (config) => {
+    const { hass } = await newCard(config);
+    return hass.calls.filter((c) => c[0] === "ws" && c[1].period === "hour")[0][1].start_time;
+  };
+  assert.equal(await start({}), "2026-11-04T00:00:00.000Z");
+  assert.equal(await start({ entity: "sensor.gas_meter" }), "2026-11-10T00:00:00.000Z");
+  assert.equal(await start({ leak_detection: false }), "2026-11-10T00:00:00.000Z");
 });

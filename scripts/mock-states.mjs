@@ -22,6 +22,13 @@ entity("sensor.cottage_water_meter", "287.341", {
   state_class: "total_increasing",
   unit_of_measurement: "m³",
 });
+// A flat whose toilet has kept running since 06:00 today: 24 L more every hour.
+entity("sensor.water_meter_flat", "512.884", {
+  friendly_name: "Flat water",
+  device_class: "water",
+  state_class: "total_increasing",
+  unit_of_measurement: "m³",
+});
 entity("binary_sensor.cottage_leak", "off", { friendly_name: "Utility room leak sensor", device_class: "moisture" });
 entity("valve.cottage_main_water", "open", { friendly_name: "Main water valve", device_class: "water", supported_features: 3 });
 entity("switch.garden_valve", "off", { friendly_name: "Garden valve" });
@@ -74,6 +81,7 @@ export function mockStatistics(msg) {
     if (id === "sensor.gas_meter") return GAS[h] * SEASON[d.getMonth()] * f;
     if (id === "sensor.electricity_meter") return ELEC[h] * f * (1 + 0.2 * Math.sin(d.getMonth() / 1.9));
     if (id === "sensor.cottage_water_meter") return ((WATER[h] * 0.45 * f + 4) / 1000);
+    if (id === "sensor.water_meter_flat") return (WATER[h] * f + (t >= Date.parse("2026-11-12T06:00:00Z") ? 24 : 0)) / 1000;
     if (id === "sensor.water_meter") return (WATER[h] * f * (1 + 0.15 * Math.sin(d.getMonth() / 1.9))) / 1000;
     return 0;
   };
@@ -82,7 +90,7 @@ export function mockStatistics(msg) {
   const end = Math.min(Date.parse(msg.end_time), now);
   const out = {};
   for (const id of msg.statistic_ids) {
-    if (!["sensor.water_meter", "sensor.cottage_water_meter", "sensor.gas_meter", "sensor.electricity_meter"].includes(id)) continue;
+    if (!["sensor.water_meter", "sensor.cottage_water_meter", "sensor.water_meter_flat", "sensor.gas_meter", "sensor.electricity_meter"].includes(id)) continue;
     const rows = [];
     if (msg.period === "hour") {
       for (let t = Math.floor(start / HOUR) * HOUR; t < end; t += HOUR) {
