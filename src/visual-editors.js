@@ -71,7 +71,7 @@ export class UtilityMeterEditorBase extends HTMLElement {
       { type: "grid", name: "", schema: toggles.map((name) => ({ name, selector: { boolean: {} } })) },
       {
         name: "collapsed",
-        selector: { select: { multiple: true, mode: "list", options: SECTIONS.map((value) => ({ value, label: tr(value) })) } },
+        selector: { select: { multiple: true, mode: "list", options: SECTIONS.map((value) => ({ value, label: tr(value === "night" ? "watch" : value) })) } },
       },
       {
         type: "expandable",

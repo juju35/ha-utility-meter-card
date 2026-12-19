@@ -336,8 +336,9 @@ export const flowRun = (stats, now, threshold) => {
   return { hours, since: last - hours * HOUR, lowest: hours ? lowest : 0 };
 };
 
-// Today's use up to the last complete hour against the usual by the same time: the average of the same hours of the
-// `days` days before (the days the statistics cover in full). Null early in the day (before 03:00) or without them.
+// Today's use so far (the current hour's partial statistics included, as the Today tile counts it) against the usual by
+// the same time: the average of the same hours of the `days` days before, with the share of the hour gone by of their
+// next hour (the days the statistics cover in full). Null early in the day (before 03:00) or without them.
 export const usualCheck = (stats, now, days) => {
   const rows = stats?.hourly || [];
   const day = startOfDay(now);
@@ -347,11 +348,11 @@ export const usualCheck = (stats, now, days) => {
   for (let d = 1; d <= days; d++) {
     const from = addDays(day, -d);
     const to = from + (last - day);
-    if (anyFrom(rows, from, from + HOUR) && anyFrom(rows, to - HOUR, to)) past.push(sumFrom(rows, from, to));
+    if (anyFrom(rows, from, from + HOUR) && anyFrom(rows, to, to + HOUR)) past.push(sumFrom(rows, from, to) + ((now - last) / HOUR) * sumFrom(rows, to, to + HOUR));
   }
   if (past.length < 3) return null;
   const usual = past.reduce((a, b) => a + b, 0) / past.length;
-  return { today: sumFrom(rows, day, last), usual, at: last, days: past.length };
+  return { today: sumFrom(rows, day, Infinity), usual, at: now, days: past.length };
 };
 
 // Water threshold is given in L/h: moved to the sensor's unit. Gas: already in the sensor's unit per hour.

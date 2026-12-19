@@ -265,6 +265,8 @@ export class UtilityMeterCard extends HTMLElement {
     const c = this._config;
     const ref = c.reference_id;
     const extended = ref || c.last_complete;
+    // Eight days of hours only for a water meter watched for leaks (the usual use of the 7 days before), two otherwise.
+    const watched = (c.leak_detection ?? true) && meterType(this._hass.states[this._entity()], c.meter_type) === "water";
     const cls = unit in VOLUME_L ? "volume" : unit in ENERGY_KWH ? "energy" : null;
     // Whole hours, so that cards showing the same meter send the same message and share its answer.
     const end = new Date((Math.floor(now / HOUR) + 2) * HOUR).toISOString();
@@ -295,7 +297,7 @@ export class UtilityMeterCard extends HTMLElement {
       : false;
     let stats;
     try {
-      const [canCompare, hourly, daily] = await Promise.all([compatible, get("hour", addDays(startOfDay(now), extended ? -16 : -(DEFAULT_WATCH.days + 1))), withDaily ? get("day", startOfYear(now, -1)) : null]);
+      const [canCompare, hourly, daily] = await Promise.all([compatible, get("hour", addDays(startOfDay(now), extended ? -16 : watched ? -(DEFAULT_WATCH.days + 1) : -2)), withDaily ? get("day", startOfYear(now, -1)) : null]);
       stats = { hourly: statRows(hourly?.[id]), daily: withDaily ? statRows(daily?.[id], true) : this._stats?.daily || [] };
       if (extended) stats.common = this._commonDays(stats.hourly, canCompare && !hourly?.noComparison ? statRows(hourly?.[ref]) : [], now, unit);
       if (withDaily) this._dailyAt = now;
