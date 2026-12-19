@@ -18,6 +18,10 @@ export const PERIODS = ["day", "week", "month", "year"];
 export const DEFAULT_COLLAPSED = ["night"];
 export const SECTIONS = ["consumption", "history", "night"];
 export const DEFAULT_LEAK = { start: "01:00", end: "05:00", water: 2, gas: 0.05, electricity: 0.3 };
+// Water, at any time of day: a flow of at least 6 L every hour for 8 hours in a row (a household's use always stops for
+// an hour within 8, a running toilet never does), and today's use so far at twice the usual by the same time (the average
+// of the 7 days before, at least 50 L more).
+export const DEFAULT_WATCH = { hours: 8, threshold: 6, ratio: 2, excess: 50, days: 7 };
 
 // Accent of each kind of meter, [light theme, dark theme].
 export const TYPES = {

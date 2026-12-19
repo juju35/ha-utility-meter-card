@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.6.0 - 2026-12-19
+
+### Features
+- **Water by day too**: a flow that has not stopped for 8 hours in a row (at least 6 L every hour) raises a red *Continuous flow* alert at any time of day, with the hour it started — a running toilet or a leak no longer waits for the next night — and today's use at twice the usual by the same time (the average of the 7 days before, 50 L more at least) an amber *Unusual use* warning that says by how much. The leak monitoring section shows how long the water has flowed without a break and today against the usual. Set with `continuous_hours`, `continuous_threshold` and `abnormal_ratio` (`0` turns that check off), in the visual editor and in every language.
+
 ## 1.5.0 - 2026-12-15
 
 ### Features

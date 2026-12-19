@@ -319,6 +319,41 @@ export const nightCheck = (stats, now, startStr, endStr, threshold) => {
   return { start, end, hours, lowest, leak: lowest >= threshold && lowest > 0 };
 };
 
+// The flow that has not stopped up to the last complete hour: how many whole hours in a row used at least `threshold`,
+// since when, and the lowest of them. Null without hourly statistics up to the last hour.
+export const flowRun = (stats, now, threshold) => {
+  const rows = stats?.hourly || [];
+  const last = Math.floor(now / HOUR) * HOUR;
+  if (!rows.length || !anyFrom(rows, last - HOUR, last)) return null;
+  let hours = 0;
+  let lowest = Infinity;
+  for (let h = last - HOUR; h >= rows[0].s; h -= HOUR) {
+    const v = sumFrom(rows, h, h + HOUR);
+    if (!(v >= threshold && v > 0)) break;
+    hours++;
+    lowest = Math.min(lowest, v);
+  }
+  return { hours, since: last - hours * HOUR, lowest: hours ? lowest : 0 };
+};
+
+// Today's use up to the last complete hour against the usual by the same time: the average of the same hours of the
+// `days` days before (the days the statistics cover in full). Null early in the day (before 03:00) or without them.
+export const usualCheck = (stats, now, days) => {
+  const rows = stats?.hourly || [];
+  const day = startOfDay(now);
+  const last = Math.floor(now / HOUR) * HOUR;
+  if (!rows.length || last - day < 3 * HOUR || !anyFrom(rows, last - HOUR, last)) return null;
+  const past = [];
+  for (let d = 1; d <= days; d++) {
+    const from = addDays(day, -d);
+    const to = from + (last - day);
+    if (anyFrom(rows, from, from + HOUR) && anyFrom(rows, to - HOUR, to)) past.push(sumFrom(rows, from, to));
+  }
+  if (past.length < 3) return null;
+  const usual = past.reduce((a, b) => a + b, 0) / past.length;
+  return { today: sumFrom(rows, day, last), usual, at: last, days: past.length };
+};
+
 // Water threshold is given in L/h: moved to the sensor's unit. Gas: already in the sensor's unit per hour.
 export const leakThreshold = (config, type, unit) => {
   const v = Number(config.leak_threshold ?? DEFAULT_LEAK[type]);

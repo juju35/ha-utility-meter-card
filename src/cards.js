@@ -1,8 +1,8 @@
 // ---------------------------------------------------------------------------
 // Cards
 // ---------------------------------------------------------------------------
-import { DEFAULT_COLLAPSED, DEFAULT_LEAK, HOUR, ICONS, MIN_REFETCH_MS, PERIODS, REFETCH_MS, TYPES } from "./core.js";
-import { ART_STYLE, BANNER_STYLE, ENERGY_KWH, UM_ART_VIEW, UM_GROUND, VOLUME_L, addDays, atMinutes, chartSlots, compareMeters, convert, electricArt, esc, firstWeekday, fmtAmount, fmtMoney, fmtNum, fmtPct, gasArt, indexDigits, intlLocale, isEnergy, isMetricVolume, isOutside, leakThreshold, listMeters, meterType, nightCheck, normUnit, num, parseTime, periodValues, sharedWS, startOfDay, startOfYear, statRows, svgIcon, t, umIsNight, umScene, utilityMeters, valid, watchOutside, waterArt } from "./helpers.js";
+import { DEFAULT_COLLAPSED, DEFAULT_LEAK, DEFAULT_WATCH, HOUR, ICONS, MIN_REFETCH_MS, PERIODS, REFETCH_MS, TYPES } from "./core.js";
+import { ART_STYLE, BANNER_STYLE, ENERGY_KWH, UM_ART_VIEW, UM_GROUND, VOLUME_L, addDays, atMinutes, chartSlots, compareMeters, convert, electricArt, esc, firstWeekday, fmtAmount, fmtMoney, fmtNum, fmtPct, gasArt, indexDigits, intlLocale, isEnergy, isMetricVolume, flowRun, isOutside, leakThreshold, listMeters, meterType, nightCheck, usualCheck, normUnit, num, parseTime, periodValues, sharedWS, startOfDay, startOfYear, statRows, svgIcon, t, umIsNight, umScene, utilityMeters, valid, watchOutside, waterArt } from "./helpers.js";
 import { BASE_STYLE, DIALOG_STYLE, FULL_STYLE, MINI_STYLE, umMorph } from "./styles.js";
 
 export let _umUid = 0;
@@ -295,7 +295,7 @@ export class UtilityMeterCard extends HTMLElement {
       : false;
     let stats;
     try {
-      const [canCompare, hourly, daily] = await Promise.all([compatible, get("hour", addDays(startOfDay(now), extended ? -16 : -2)), withDaily ? get("day", startOfYear(now, -1)) : null]);
+      const [canCompare, hourly, daily] = await Promise.all([compatible, get("hour", addDays(startOfDay(now), extended ? -16 : -(DEFAULT_WATCH.days + 1))), withDaily ? get("day", startOfYear(now, -1)) : null]);
       stats = { hourly: statRows(hourly?.[id]), daily: withDaily ? statRows(daily?.[id], true) : this._stats?.daily || [] };
       if (extended) stats.common = this._commonDays(stats.hourly, canCompare && !hourly?.noComparison ? statRows(hourly?.[ref]) : [], now, unit);
       if (withDaily) this._dailyAt = now;
@@ -496,14 +496,29 @@ export class UtilityMeterCard extends HTMLElement {
     const sensorWet = sensor?.state === "on";
     const limit = Number(c.daily_limit);
     const high = !c.last_complete && Number.isFinite(limit) && limit > 0 && periods.day.cur !== null && periods.day.cur > limit;
-    const leak = !!(night?.leak || sensorWet);
+    // Water by day too: a flow that has not stopped for `continuous_hours`, and a use far above the usual so far today.
+    const watchOn = leakOn && type === "water" && !c.last_complete;
+    const pos = (v, d) => (Number.isFinite(Number(v)) && Number(v) > 0 ? Number(v) : d);
+    const runHours = pos(c.continuous_hours, DEFAULT_WATCH.hours);
+    const runThreshold = normUnit(unit) in VOLUME_L ? convert(pos(c.continuous_threshold, DEFAULT_WATCH.threshold), "L", unit) : pos(c.continuous_threshold, DEFAULT_WATCH.threshold);
+    const run = watchOn && stats ? flowRun(stats, now, runThreshold) : null;
+    const continuous = !!run && run.hours >= runHours;
+    const ratio = Number(c.abnormal_ratio ?? DEFAULT_WATCH.ratio);
+    const usual = watchOn && stats ? usualCheck(stats, now, DEFAULT_WATCH.days) : null;
+    const excess = normUnit(unit) in VOLUME_L ? convert(DEFAULT_WATCH.excess, "L", unit) : DEFAULT_WATCH.excess;
+    const abnormal = !!usual && ratio > 0 && usual.today >= usual.usual * ratio && usual.today - usual.usual >= excess;
+    const leak = !!(night?.leak || sensorWet || continuous);
     const status = !valid(st)
       ? { cls: "idle", key: "status_unavailable" }
-      : leak
+      : night?.leak || sensorWet
         ? { cls: "crit", key: "status_leak" }
-        : high
-          ? { cls: "warn", key: "status_high" }
-          : { cls: "ok", key: "status_ok" };
+        : continuous
+          ? { cls: "crit", key: "status_continuous" }
+          : high
+            ? { cls: "warn", key: "status_high" }
+            : abnormal
+              ? { cls: "warn", key: "status_abnormal" }
+              : { cls: "ok", key: "status_ok" };
     // No statistics for today yet (a source published a day late): nothing tells that today is normal, so no pill.
     if (status.cls === "ok" && (c.last_complete || (stats && periods.day.cur === null))) status.hidden = true;
     const flowSt = this._s(c.flow_entity);
@@ -516,7 +531,7 @@ export class UtilityMeterCard extends HTMLElement {
       active = !!row && row.v > 0 && now - row.e < HOUR;
     }
     const valve = this._valve();
-    return { id, st, type, unit, now, fw, stats, periods, leakOn, threshold, night, sensor, sensorWet, high, limit, leak, status, flow, active, valve };
+    return { id, st, type, unit, now, fw, stats, periods, leakOn, threshold, night, sensor, sensorWet, high, limit, leak, status, flow, active, valve, watchOn, run, runHours, runThreshold, continuous, usual, abnormal };
   }
 
   // The shut-off valve (`valve_entity`): a `valve` entity (open / opening / closed / closing), or a `switch` /
@@ -692,6 +707,14 @@ export class UtilityMeterCard extends HTMLElement {
       const text = this._t("leak_alert", { value: this._amount(m, m.night.lowest), start: time(m.night.start), end: time(m.night.end) });
       out.push(`<div class="alert crit clickable" role="button" tabindex="0" data-entity="${esc(m.id)}">${svgIcon(ICONS.alert)}<span>${esc(text)}</span></div>`);
     }
+    if (m.continuous) {
+      const text = this._t("continuous_alert", { hours: fmtNum(m.run.hours, this._locale(), 0), value: this._amount(m, m.run.lowest), start: time(m.run.since) });
+      out.push(`<div class="alert crit clickable" role="button" tabindex="0" data-entity="${esc(m.id)}">${svgIcon(ICONS.alert)}<span>${esc(text)}</span></div>`);
+    }
+    if (m.abnormal) {
+      const text = this._t("abnormal_alert", { value: this._amount(m, m.usual.today), time: time(m.usual.at), ratio: fmtNum(m.usual.today / m.usual.usual, this._locale(), 1), usual: this._amount(m, m.usual.usual) });
+      out.push(`<div class="alert warn clickable" role="button" tabindex="0" data-entity="${esc(m.id)}">${svgIcon(ICONS.alert)}<span>${esc(text)}</span></div>`);
+    }
     if (m.sensorWet) {
       const name = m.sensor.attributes.friendly_name || this._config.leak_entity;
       out.push(`<div class="alert crit clickable" role="button" tabindex="0" data-entity="${esc(this._config.leak_entity)}">${svgIcon(ICONS.alert)}<span>${esc(this._t("leak_sensor", { name }))}</span></div>`);
@@ -858,6 +881,13 @@ export class UtilityMeterCard extends HTMLElement {
       tile(this._t("night_threshold"), this._t("per_hour", { value: this._amount(m, m.threshold) })),
       tile(this._t("night_lowest"), m.night ? this._t("per_hour", { value: this._amount(m, m.night.lowest) }) : "—", m.night?.leak ? " crit" : ""),
     ];
+    if (m.watchOn) {
+      const run = m.run?.hours ? this._t("hours_since", { hours: fmtNum(m.run.hours, loc, 0), start: new Date(m.run.since).toLocaleTimeString(loc, { hour: "2-digit", minute: "2-digit" }) }) : "—";
+      tiles.push(tile(this._t("watch_run"), run, m.continuous ? " crit" : ""));
+      const u = m.usual;
+      const vs = u && u.usual > 0 ? this._t("vs_usual", { value: this._amount(m, u.today), ratio: fmtNum(u.today / u.usual, loc, 1) }) : u ? this._amount(m, u.today) : "—";
+      tiles.push(tile(this._t("watch_today"), vs, m.abnormal ? " warn" : ""));
+    }
     if (m.sensor) tiles.push(tile(m.sensor.attributes.friendly_name || c.leak_entity, this._t(m.sensorWet ? "sensor_wet" : "sensor_ok"), m.sensorWet ? " crit" : "", c.leak_entity));
     return `<div class="tiles">${tiles.join("")}</div>`;
   }
@@ -882,7 +912,7 @@ export class UtilityMeterCard extends HTMLElement {
     if (c.show_consumption !== false) parts.push(this._section("consumption", ICONS.calendar, this._t("consumption"), `<div class="tiles">${this._tiles(m)}</div>`));
     if (c.reference_id && c.show_consumption !== false) parts.push(this._comparison(m));
     if (c.show_chart !== false) parts.push(this._section("history", ICONS.stats, this._t(c.reference_id ? "meter_compare" : "history"), c.reference_id ? this._comparisonChart(m) : this._chartHtml(m)));
-    if (m.leakOn) parts.push(this._section("night", ICONS.night, this._t("night"), this._nightHtml(m)));
+    if (m.leakOn) parts.push(this._section("night", ICONS.night, this._t(m.watchOn ? "watch" : "night"), this._nightHtml(m)));
     return `${this._style(m, FULL_STYLE + DIALOG_STYLE)}
       <ha-card>
         ${this._header(m, this._t(`meter_${m.type}`))}

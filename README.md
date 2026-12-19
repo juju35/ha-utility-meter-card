@@ -43,7 +43,8 @@ The cards work on top of the meters you already have — a pulse counter, [Linky
 - **Comparison with the previous period at the same point**: today until now against yesterday until the same hour, this month so far against the same time elapsed last month… as a percentage, orange when it goes up, green when it goes down
 - **History chart** of the day (hours), the week (days), the month (days) or the year (months), each bar in front of the same slot of the previous period, with the average; a click on a bar opens its details (consumption, cost, previous period) in a popup at the top of the card
 - **Cost** (optional): a fixed price or a price entity, per m³ or per kWh — electricity is priced per kWh by default — with a conversion factor for gas meters counting m³, fixed (`conversion_factor`) or from a live sensor (`conversion_factor_entity`, the daily factor GRDF publishes) — in Home Assistant's currency or your own
-- **Leak detection**: water used every single hour of a night window (01:00 – 05:00 by default) above a threshold (2 L/h by default) raises an alert; a leak sensor (`binary_sensor`) and a daily limit can raise one too. The status pill turns red (orange for the daily limit), an alert banner appears and the night section unfolds
+- **Leak detection**: water used every single hour of a night window (01:00 – 05:00 by default) above a threshold (2 L/h by default) raises an alert; a leak sensor (`binary_sensor`) and a daily limit can raise one too.
+- **Water by day too**: a flow that has not stopped for 8 hours in a row (at least 6 L every hour, `continuous_hours`, `continuous_threshold`) raises a *Continuous flow* alert at any time of day, and today's use at twice the usual by the same time (the average of the 7 days before, `abnormal_ratio`) an *Unusual use* warning; the leak monitoring section shows both The status pill turns red (orange for the daily limit), an alert banner appears and the night section unfolds
 - Drawn water, gas and electricity meters, animated by their state (see [Animations](#animations)): water flowing, gas burning, power being drawn, leak
 - Live flow from a flow sensor (`flow_entity`) — a power sensor (W) for electricity — which also drives the animation
 - **Shut-off valve** (optional, `valve_entity`): an open / close button for a motorised valve — a `valve` entity, or a `switch` / `input_boolean` driving it — next to the flow; red while the valve is open during a suspected leak
@@ -160,6 +161,9 @@ leak_detection: true
 leak_start: "01:00"
 leak_end: "05:00"
 leak_threshold: 2
+continuous_hours: 8
+continuous_threshold: 6
+abnormal_ratio: 2
 daily_limit: 0.5
 flow_entity: sensor.water_flow
 leak_entity: binary_sensor.utility_room_leak
@@ -222,6 +226,9 @@ daily_limit: 5                       # kWh today above this → "High usage", th
 | `leak_detection` | both | `true` for water, `false` for gas | Night leak detection |
 | `leak_start` / `leak_end` | both | `01:00` / `05:00` | Night window, a continuous flow through it being a leak; it may cross midnight (`23:00` → `06:00`) |
 | `leak_threshold` | both | `2` (water) / `0.05` (gas) | Lowest use per hour counted as flowing: L/h for water, the sensor's unit per hour for gas |
+| `continuous_hours` | both | `8` | Water: hours in a row of flow, at any time of day, that raise the *Continuous flow* alert |
+| `continuous_threshold` | both | `6` | Water: lowest use per hour (L/h) counted as flowing for `continuous_hours` |
+| `abnormal_ratio` | both | `2` | Water: today's use so far at this many times the usual by the same time (and 50 L more at least) raises the *Unusual use* warning; `0` turns it off |
 | `daily_limit` | both | — | Today's consumption above this (sensor's unit) shows "High usage"; the electricity meter pulses red |
 | `flow_entity` | both | — | Flow sensor (L/min, m³/h…), or a power sensor (W) for electricity: shown live, and drives the animation |
 | `leak_entity` | both | — | Leak or moisture `binary_sensor`: its `on` state raises the leak alert |
@@ -295,6 +302,12 @@ Leak: water kept flowing every hour of last night. The alert banner and the red 
 |---|---|
 | <img src="https://raw.githubusercontent.com/juju35/ha-utility-meter-card/main/screenshots/card-leak.png" alt="leak card" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-utility-meter-card/main/screenshots/card-leak-dark.png" alt="leak card dark" width="400"> |
 
+By day: a toilet has kept running since 06:00. Every hour since has used water, so the *Continuous flow* alert is up, and today's use is three times the usual by this time:
+
+| Dark | Light |
+|---|---|
+| <img src="https://raw.githubusercontent.com/juju35/ha-utility-meter-card/main/screenshots/card-running.png" alt="continuous flow card dark" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-utility-meter-card/main/screenshots/card-running-light.png" alt="continuous flow card" width="400"> |
+
 A click on a bar opens its details at the top of the card; the Month tab with the consumption section folded:
 
 | Bar details (dark) | Month (light) |
@@ -343,6 +356,8 @@ Each period so far is compared with the previous one **up to the same point**: t
 ### Leak detection
 
 A small leak (a running toilet, a dripping tap, a broken pipe) keeps the meter turning all night, while a household uses no water for hours. The card looks at the last night window that ended (01:00 – 05:00 by default): when **every hour** of it used at least the threshold (2 L/h by default), it raises the alert, with last night's lowest hour. Widen the window or raise the threshold if a night appliance (a water softener regeneration, an irrigation program) runs in it. The alert stays until the next night window ends without a continuous flow. While the night is not in the statistics yet (hourly statistics not compiled, an import a day late, daily values only), there is no verdict.
+
+By day, a household's use stops for an hour every few hours, a leak never does: when the last **8 complete hours** (`continuous_hours`) each used at least **6 L** (`continuous_threshold`), the *Continuous flow* alert comes up with the hour it started. And today's use up to the last complete hour is compared with the same hours of the 7 days before: at **twice** the usual (`abnormal_ratio`) and 50 L more at least, an *Unusual use* warning says by how much (checked from 03:00, with at least 3 of those days in the statistics). A long garden watering or a filled pool can raise them: raise `continuous_hours` or `abnormal_ratio` if that is normal at home.
 
 The card can only show the alert while it is on screen: for a notification, use an automation on the same statistics or on a utility_meter helper, or on your leak sensor.
 
