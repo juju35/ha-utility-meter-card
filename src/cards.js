@@ -2,7 +2,7 @@
 // Cards
 // ---------------------------------------------------------------------------
 import { DEFAULT_COLLAPSED, DEFAULT_LEAK, DEFAULT_WATCH, HOUR, ICONS, MIN_REFETCH_MS, PERIODS, REFETCH_MS, TYPES } from "./core.js";
-import { ART_STYLE, BANNER_STYLE, ENERGY_KWH, UM_ART_VIEW, UM_GROUND, VOLUME_L, addDays, atMinutes, chartSlots, compareMeters, convert, electricArt, esc, firstWeekday, fmtAmount, fmtMoney, fmtNum, fmtPct, gasArt, indexDigits, intlLocale, isEnergy, isMetricVolume, flowRun, isOutside, leakThreshold, listMeters, meterType, nightCheck, usualCheck, normUnit, num, parseTime, periodValues, sharedWS, startOfDay, startOfYear, statRows, svgIcon, t, umIsNight, umScene, utilityMeters, valid, veoliaSiblings, veoliaStatistic, watchOutside, waterArt } from "./helpers.js";
+import { ART_STYLE, BANNER_STYLE, ENERGY_KWH, UM_ART_VIEW, UM_GROUND, VOLUME_L, addDays, atMinutes, chartSlots, compareMeters, convert, electricArt, esc, firstWeekday, fmtAmount, fmtMoney, fmtNum, fmtPct, gasArt, indexDigits, intlLocale, isEnergy, isMetricVolume, flowRun, isOutside, leakThreshold, listMeters, meterType, nightCheck, usualCheck, normUnit, num, parseTime, periodValues, sharedWS, startOfDay, startOfYear, statRows, svgIcon, t, umIsNight, umScene, utilityMeters, valid, dailyOnly, veoliaSiblings, veoliaStatistic, watchOutside, waterArt } from "./helpers.js";
 import { BASE_STYLE, DIALOG_STYLE, FULL_STYLE, MINI_STYLE, umMorph } from "./styles.js";
 
 export let _umUid = 0;
@@ -210,6 +210,11 @@ export class UtilityMeterCard extends HTMLElement {
     return this._config?.statistic_id || this._veolia?.stat || this._entity();
   }
 
+  // The meter's name in a comparison: the statistic read, or the sensor's name when the card found that statistic itself.
+  _primaryName() {
+    return this._config.primary_name || (this._veolia?.stat ? this._s(this._entity())?.attributes?.friendly_name : null) || this._statId();
+  }
+
   // A Veolia Compteur meter: its sibling sensors, worked out again only when the entity registry changes.
   _veoliaSib() {
     const h = this._hass;
@@ -228,19 +233,22 @@ export class UtilityMeterCard extends HTMLElement {
       this._veolia = null;
       return false;
     }
-    if (this._veolia?.entity === entity) return this._veolia.pending;
-    this._veolia = { entity, pending: true, stat: null };
-    const device = h.devices?.[h.entities[entity].device_id];
+    const name = h.devices?.[h.entities[entity].device_id]?.name;
+    const v = this._veolia;
+    // Known for this meter and device name; after a failed lookup, asked again a minute later.
+    if (v?.entity === entity && v.name === name && !(v.retryAt && Date.now() >= v.retryAt)) return v.pending;
+    this._veolia = { entity, name, pending: !v?.retryAt, stat: null };
     sharedWS(h, { type: "recorder/list_statistic_ids", statistic_type: "sum" })
-      .then((list) => veoliaStatistic(Array.isArray(list) ? list.map((s) => s?.statistic_id || "") : [], device?.name), () => null)
-      .then((stat) => {
-        if (this._veolia?.entity !== entity) return;
-        this._veolia = { entity, pending: false, stat };
+      .then((list) => ({ stat: veoliaStatistic(Array.isArray(list) ? list.map((s) => s?.statistic_id || "") : [], name) }), () => null)
+      .then((found) => {
+        if (this._veolia?.entity !== entity || this._veolia.name !== name) return;
+        // A failed lookup reads the sensor's own statistics meanwhile, rather than nothing.
+        this._veolia = found ? { entity, name, pending: false, stat: found.stat } : { entity, name, pending: false, stat: null, retryAt: Date.now() + MIN_REFETCH_MS };
         this._lastDeps = null;
         this._maybeFetch();
         this._update();
       });
-    return true;
+    return this._veolia.pending;
   }
 
   _type(st) {
@@ -332,7 +340,7 @@ export class UtilityMeterCard extends HTMLElement {
     let stats;
     try {
       const [canCompare, hourly, daily] = await Promise.all([compatible, get("hour", addDays(startOfDay(now), extended ? -16 : watched ? -(DEFAULT_WATCH.days + 1) : -2)), withDaily ? get("day", startOfYear(now, -1)) : null]);
-      stats = { hourly: statRows(hourly?.[id]), daily: withDaily ? statRows(daily?.[id], true) : this._stats?.daily || [] };
+      stats = { hourly: dailyOnly(statRows(hourly?.[id]), id !== this._entity()), daily: withDaily ? statRows(daily?.[id], true) : this._stats?.daily || [] };
       if (extended) stats.common = this._commonDays(stats.hourly, canCompare && !hourly?.noComparison ? statRows(hourly?.[ref]) : [], now, unit);
       if (withDaily) this._dailyAt = now;
     } catch (err) {
@@ -382,7 +390,7 @@ export class UtilityMeterCard extends HTMLElement {
     const result = c.last_complete ? data?.latest?.pair : data?.sum;
     if (!result) return `<div class="ms">${esc(this._t("no_overlap"))}</div>`;
     const signed = (v, n) => (v > 0 ? "+" : "") + fmtNum(v, this._locale(), n);
-    const name = esc(c.primary_name || this._statId());
+    const name = esc(this._primaryName());
     const ref = esc(c.reference_name || c.reference_id);
     const end = new Date(result.end).toLocaleString(this._locale(), { timeZone: this._hass.config?.time_zone, day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
     const period = c.last_complete ? data.latest.label : data.week[0].label + " → " + end;
@@ -416,7 +424,7 @@ export class UtilityMeterCard extends HTMLElement {
       }).join("");
       return `<path d="${path}" fill="none" ${stroke(key)} stroke-width="2" stroke-linecap="round"/>`;
     };
-    return `<div style="overflow-wrap:anywhere">${legend("primary", this._config.primary_name || this._statId())} · ${legend("reference", this._config.reference_name || this._config.reference_id)} · ${esc(result.unit)}<svg viewBox="0 0 340 100" style="width:100%;height:auto;display:block">${graph("primary")}${graph("reference")}</svg>${esc(period)}${result.partial ? " · " + esc(this._t("partial")) : ""}</div>`;
+    return `<div style="overflow-wrap:anywhere">${legend("primary", this._primaryName())} · ${legend("reference", this._config.reference_name || this._config.reference_id)} · ${esc(result.unit)}<svg viewBox="0 0 340 100" style="width:100%;height:auto;display:block">${graph("primary")}${graph("reference")}</svg>${esc(period)}${result.partial ? " · " + esc(this._t("partial")) : ""}</div>`;
   }
 
   _hasStats() {
@@ -765,7 +773,8 @@ export class UtilityMeterCard extends HTMLElement {
     }
     if (m.overdue) {
       const day = /^\d{4}-\d{2}-\d{2}$/.test(m.overdue.date || "") ? new Date(`${m.overdue.date}T12:00:00`) : null;
-      const text = day ? this._t("reading_overdue", { date: day.toLocaleDateString(loc, { day: "numeric", month: "long" }) }) : this._t("reading_overdue_unknown");
+      const year = day && day.getFullYear() !== new Date(m.now).getFullYear() ? { year: "numeric" } : {};
+      const text = day ? this._t("reading_overdue", { date: day.toLocaleDateString(loc, { day: "numeric", month: "long", ...year }) }) : this._t("reading_overdue_unknown");
       out.push(`<div class="alert warn clickable" role="button" tabindex="0" data-entity="${esc(m.overdue.id)}">${svgIcon(ICONS.alert)}<span>${esc(text)}</span></div>`);
     }
     return out.join("");

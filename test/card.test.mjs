@@ -460,6 +460,43 @@ test("Veolia Compteur: its water price by default, and the overdue reading alert
   assert.doesNotMatch(fixed.html(), /No new daily reading/);
 });
 
+test("Veolia Compteur: one row a day at midnight is daily data, so no Day tab", async () => {
+  const day = Date.parse(NOW.slice(0, 10) + "T00:00:00Z");
+  const rows = [3, 4, 5, 6, 7].map((d) => ({ start: day - d * 864e5, end: day - d * 864e5 + HOUR, change: 0.12 }));
+  const stats = (msg) => (msg.type === "recorder/list_statistic_ids" ? [{ statistic_id: "veolia_compteur:eau_4242" }] : { "veolia_compteur:eau_4242": rows });
+  const { card, html } = await newCard({}, { st: veoliaStates(), stats, extra: veolia() });
+  await flush();
+  assert.deepEqual(plain(card._chartPeriods()), ["week", "month", "year"]);
+  assert.doesNotMatch(html(), /data-period="day"/);
+  // The sensor's own statistics keep a midnight-only hour as hourly data.
+  assert.deepEqual(plain(um.dailyOnly([{ s: day, v: 1 }], false)), [{ s: day, v: 1 }]);
+});
+
+test("Veolia Compteur: a failed lookup reads the sensor's statistics, then is asked again a minute later", async () => {
+  let fail = true;
+  const stats = (msg) => {
+    if (msg.type !== "recorder/list_statistic_ids") return {};
+    if (fail) throw new Error("disconnected");
+    return [{ statistic_id: "veolia_compteur:eau_4242" }];
+  };
+  const { card, hass } = await newCard({}, { st: veoliaStates(), stats, extra: veolia() });
+  await flush();
+  assert.equal(card._statId(), "sensor.water_meter");
+  fail = false;
+  card._veolia.retryAt = 1;
+  card.hass = { ...hass };
+  await flush();
+  await flush();
+  assert.equal(card._statId(), "veolia_compteur:eau_4242");
+});
+
+test("Veolia Compteur: the overdue date carries the year when it is not this year's", async () => {
+  const st = veoliaStates("on");
+  st["sensor.veolia_date"].state = "2025-12-30";
+  const { html } = await newCard({}, { st, stats: veoliaStats([]), extra: veolia() });
+  assert.match(html(), /since December 30, 2025/);
+});
+
 test("statistics come in the sensor's unit, once an hour and every 10 minutes, shared by cards on the same meter", async () => {
   const { card, hass } = await newCard();
   const ws = () => hass.calls.filter((c) => c[0] === "ws").map((c) => c[1]);

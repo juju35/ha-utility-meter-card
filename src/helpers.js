@@ -379,6 +379,10 @@ export const listMeters = (hass) =>
       return rank(a) - rank(b) || a.entity_id.localeCompare(b.entity_id);
     });
 
+// An imported statistic of daily volumes (Veolia Compteur, Suez…) keeps one row a day at local midnight in the hourly
+// table: not hourly data (no Day tab, no hourly leak checks). The sensor's own statistics are always hourly.
+export const dailyOnly = (rows, imported) => (imported && rows.length && rows.every((r) => r.s === startOfDay(r.s)) ? [] : rows);
+
 // Veolia Compteur (damien51/ha-veolia-compteur): the other sensors of the meter's device, by translation key
 // ({ water_price, reading_overdue, reading_date, … }), or null for a meter of another integration.
 export const VEOLIA = "veolia_compteur";
