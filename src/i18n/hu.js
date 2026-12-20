@@ -14,7 +14,7 @@ export default {
   consumption: "Fogyasztás", history: "Előzmények", night: "Éjszakai felügyelet", tab_day: "Nap", tab_week: "Hét", tab_month: "Hónap", tab_year: "Év",
   average: "Átlag {value}", cost: "Költség", flow: "Átfolyás", status_ok: "Normál", status_leak: "Szivárgás gyanúja", status_high: "Magas fogyasztás", status_unavailable: "Nem elérhető",
   leak_alert: "Folyamatos átfolyás egész éjjel: óránként legalább {value} {start} és {end} között", leak_sensor: "{name} szivárgást jelez",
-  high_alert: "A mai fogyasztás meghaladja a napi korlátot ({value})", night_window: "Éjszakai időszak", night_lowest: "Legalacsonyabb óra az éjjel",
+  high_alert: "A mai fogyasztás meghaladja a napi korlátot ({value})", reading_overdue: "{date} óta nincs új napi leolvasás a szolgáltatótól", reading_overdue_unknown: "Nincs új napi leolvasás a szolgáltatótól", night_window: "Éjszakai időszak", night_lowest: "Legalacsonyabb óra az éjjel",
   night_threshold: "Riasztási küszöb", sensor_ok: "Száraz", sensor_wet: "Szivárgás észlelve", no_stats: "Ehhez a mérőhöz még nincs hosszú távú statisztika", loading: "Betöltés…",
   close: "Bezárás", per_hour: "{value}/óra", zoom_in: "Részletek", zoom_out: "Kevesebb", no_meter: "Nem található víz- vagy gázóra", unknown_entity: "Az entitás nem található",
   entity: "Mérő (mérőállás-érzékelő)", title: "Cím", meter_type: "Mérő típusa", type_auto: "Automatikus", type_water: "Víz", type_gas: "Gáz", chart_period: "Alapértelmezett diagram",

@@ -14,7 +14,7 @@ export default {
   consumption: "Förbrukning", history: "Historik", night: "Nattövervakning", tab_day: "Dag", tab_week: "Vecka", tab_month: "Månad", tab_year: "År",
   average: "Medel {value}", cost: "Kostnad", flow: "Flöde", status_ok: "Normal", status_leak: "Misstänkt läcka", status_high: "Hög förbrukning", status_unavailable: "Otillgänglig",
   leak_alert: "Konstant flöde hela natten: minst {value} varje timme från {start} till {end}", leak_sensor: "{name} rapporterar en läcka",
-  high_alert: "Dagens förbrukning är över dagsgränsen ({value})", night_window: "Nattperiod", night_lowest: "Lägsta timmen i natt",
+  high_alert: "Dagens förbrukning är över dagsgränsen ({value})", reading_overdue: "Ingen ny daglig avläsning från leverantören sedan {date}", reading_overdue_unknown: "Ingen ny daglig avläsning från leverantören", night_window: "Nattperiod", night_lowest: "Lägsta timmen i natt",
   night_threshold: "Larmtröskel", sensor_ok: "Torrt", sensor_wet: "Läcka upptäckt", no_stats: "Ingen långtidsstatistik för den här mätaren ännu", loading: "Laddar…",
   close: "Stäng", per_hour: "{value}/h", zoom_in: "Visa detaljer", zoom_out: "Visa mindre", no_meter: "Ingen vatten- eller gasmätare hittades", unknown_entity: "Entiteten hittades inte",
   entity: "Mätare (sensor för mätarställning)", title: "Titel", meter_type: "Mätartyp", type_auto: "Automatisk", type_water: "Vatten", type_gas: "Gas", chart_period: "Standarddiagram",

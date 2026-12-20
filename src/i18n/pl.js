@@ -14,7 +14,7 @@ export default {
   consumption: "Zużycie", history: "Historia", night: "Nadzór nocny", tab_day: "Dzień", tab_week: "Tydzień", tab_month: "Miesiąc", tab_year: "Rok",
   average: "Średnia {value}", cost: "Koszt", flow: "Przepływ", status_ok: "Normalnie", status_leak: "Podejrzenie wycieku", status_high: "Wysokie zużycie", status_unavailable: "Niedostępny",
   leak_alert: "Ciągły przepływ przez całą noc: co najmniej {value} co godzinę od {start} do {end}", leak_sensor: "{name} zgłasza wyciek",
-  high_alert: "Dzisiejsze zużycie przekracza dzienny limit ({value})", night_window: "Okno nocne", night_lowest: "Najniższa godzina ostatniej nocy",
+  high_alert: "Dzisiejsze zużycie przekracza dzienny limit ({value})", reading_overdue: "Brak nowego odczytu dziennego od dostawcy od {date}", reading_overdue_unknown: "Brak nowego odczytu dziennego od dostawcy", night_window: "Okno nocne", night_lowest: "Najniższa godzina ostatniej nocy",
   night_threshold: "Próg alarmu", sensor_ok: "Sucho", sensor_wet: "Wykryto wyciek", no_stats: "Brak jeszcze statystyk długoterminowych dla tego licznika", loading: "Ładowanie…",
   close: "Zamknij", per_hour: "{value}/h", zoom_in: "Pokaż szczegóły", zoom_out: "Pokaż mniej", no_meter: "Nie znaleziono wodomierza ani gazomierza", unknown_entity: "Nie znaleziono encji",
   entity: "Licznik (czujnik stanu)", title: "Tytuł", meter_type: "Rodzaj licznika", type_auto: "Automatycznie", type_water: "Woda", type_gas: "Gaz", chart_period: "Domyślny wykres",

@@ -14,7 +14,7 @@ export default {
   consumption: "Κατανάλωση", history: "Ιστορικό", night: "Νυχτερινή επιτήρηση", tab_day: "Ημέρα", tab_week: "Εβδομάδα", tab_month: "Μήνας", tab_year: "Έτος",
   average: "Μέσος όρος {value}", cost: "Κόστος", flow: "Ροή", status_ok: "Κανονικά", status_leak: "Πιθανή διαρροή", status_high: "Υψηλή κατανάλωση", status_unavailable: "Μη διαθέσιμο",
   leak_alert: "Συνεχής ροή όλη τη νύχτα: τουλάχιστον {value} κάθε ώρα από {start} έως {end}", leak_sensor: "Ο αισθητήρας {name} αναφέρει διαρροή",
-  high_alert: "Η σημερινή κατανάλωση υπερβαίνει το ημερήσιο όριο ({value})", night_window: "Νυχτερινό διάστημα", night_lowest: "Χαμηλότερη ώρα χθες βράδυ",
+  high_alert: "Η σημερινή κατανάλωση υπερβαίνει το ημερήσιο όριο ({value})", reading_overdue: "Καμία νέα ημερήσια μέτρηση από τον πάροχο από {date}", reading_overdue_unknown: "Καμία νέα ημερήσια μέτρηση από τον πάροχο", night_window: "Νυχτερινό διάστημα", night_lowest: "Χαμηλότερη ώρα χθες βράδυ",
   night_threshold: "Όριο ειδοποίησης", sensor_ok: "Στεγνό", sensor_wet: "Εντοπίστηκε διαρροή", no_stats: "Δεν υπάρχουν ακόμη μακροπρόθεσμα στατιστικά για αυτόν τον μετρητή", loading: "Φόρτωση…",
   close: "Κλείσιμο", per_hour: "{value}/ώρα", zoom_in: "Εμφάνιση λεπτομερειών", zoom_out: "Λιγότερα", no_meter: "Δεν βρέθηκε μετρητής νερού ή αερίου", unknown_entity: "Η οντότητα δεν βρέθηκε",
   entity: "Μετρητής (αισθητήρας ένδειξης)", title: "Τίτλος", meter_type: "Τύπος μετρητή", type_auto: "Αυτόματα", type_water: "Νερό", type_gas: "Αέριο", chart_period: "Προεπιλεγμένο γράφημα",

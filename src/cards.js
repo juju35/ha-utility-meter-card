@@ -2,7 +2,7 @@
 // Cards
 // ---------------------------------------------------------------------------
 import { DEFAULT_COLLAPSED, DEFAULT_LEAK, DEFAULT_WATCH, HOUR, ICONS, MIN_REFETCH_MS, PERIODS, REFETCH_MS, TYPES } from "./core.js";
-import { ART_STYLE, BANNER_STYLE, ENERGY_KWH, UM_ART_VIEW, UM_GROUND, VOLUME_L, addDays, atMinutes, chartSlots, compareMeters, convert, electricArt, esc, firstWeekday, fmtAmount, fmtMoney, fmtNum, fmtPct, gasArt, indexDigits, intlLocale, isEnergy, isMetricVolume, flowRun, isOutside, leakThreshold, listMeters, meterType, nightCheck, usualCheck, normUnit, num, parseTime, periodValues, sharedWS, startOfDay, startOfYear, statRows, svgIcon, t, umIsNight, umScene, utilityMeters, valid, watchOutside, waterArt } from "./helpers.js";
+import { ART_STYLE, BANNER_STYLE, ENERGY_KWH, UM_ART_VIEW, UM_GROUND, VOLUME_L, addDays, atMinutes, chartSlots, compareMeters, convert, electricArt, esc, firstWeekday, fmtAmount, fmtMoney, fmtNum, fmtPct, gasArt, indexDigits, intlLocale, isEnergy, isMetricVolume, flowRun, isOutside, leakThreshold, listMeters, meterType, nightCheck, usualCheck, normUnit, num, parseTime, periodValues, sharedWS, startOfDay, startOfYear, statRows, svgIcon, t, umIsNight, umScene, utilityMeters, valid, dailyOnly, IMPORTED, importedSiblings, importedStatistic, watchOutside, waterArt } from "./helpers.js";
 import { BASE_STYLE, DIALOG_STYLE, FULL_STYLE, MINI_STYLE, umMorph } from "./styles.js";
 
 export let _umUid = 0;
@@ -207,7 +207,74 @@ export class UtilityMeterCard extends HTMLElement {
   }
 
   _statId() {
-    return this._config?.statistic_id || this._entity();
+    return this._config?.statistic_id || this._imported?.stat || this._entity();
+  }
+
+  // The meter's name in a comparison: the statistic read, or the sensor's name when the card found that statistic itself.
+  _primaryName() {
+    return this._config.primary_name || (this._imported?.stat ? this._s(this._entity())?.attributes?.friendly_name : null) || this._statId();
+  }
+
+  // A meter of an integration that imports its readings (IMPORTED): its sibling sensors by translation key, worked out
+  // again only when the entity registry changes.
+  _importedSib() {
+    const h = this._hass;
+    const entity = this._entity();
+    const reg = h?.entities;
+    if (this._sibKey?.reg !== reg || this._sibKey?.entity !== entity) this._sibKey = { reg, entity, sib: importedSiblings(h, entity) };
+    return this._sibKey.sib;
+  }
+
+  // The index: hidden by default, and dashes on the drawn meter, for an integration with no index sensor (Suez Water).
+  _noIndex() {
+    const sib = this._importedSib();
+    return !!sib && IMPORTED[sib.platform].index === false;
+  }
+
+  _showIndex() {
+    return this._config.show_index ?? !this._noIndex();
+  }
+
+  _indexValue(m) {
+    return this._noIndex() ? null : num(m.st);
+  }
+
+  // The sibling sensor playing a role (price, overdue, date) for this integration, if it has one.
+  _importedRole(role) {
+    const sib = this._importedSib();
+    return sib ? sib.keys[IMPORTED[sib.platform][role]] : undefined;
+  }
+
+  // Its statistic dated on the day of use is looked up once per meter, before any statistics are fetched: true while
+  // the answer is pending (the sensor's own statistics would show each day on the day the portal published it).
+  _importedPending() {
+    const h = this._hass;
+    const entity = this._entity();
+    if (this._config.statistic_id || !this._importedSib()) {
+      this._imported = null;
+      return false;
+    }
+    const sib = this._importedSib();
+    const device = h.devices?.[h.entities[entity].device_id];
+    const name = device?.name;
+    const v = this._imported;
+    // Known for this meter and device name; after a failed lookup, asked again a minute later.
+    if (v?.entity === entity && v.name === name && !(v.retryAt && Date.now() >= v.retryAt)) return v.pending;
+    this._imported = { entity, name, pending: !v?.retryAt, stat: null };
+    sharedWS(h, { type: "recorder/list_statistic_ids", statistic_type: "sum" })
+      .then((list) => ({ stat: importedStatistic(Array.isArray(list) ? list.map((s) => s?.statistic_id || "") : [], sib.platform, device) }), () => null)
+      .then((found) => {
+        if (this._imported?.entity !== entity || this._imported.name !== name) return;
+        // A failed lookup reads the sensor's own statistics meanwhile, rather than nothing.
+        // Not there yet (the integration's first synchronization still running): looked up again every 10 minutes.
+        this._imported = found
+          ? { entity, name, pending: false, stat: found.stat, retryAt: found.stat ? 0 : Date.now() + REFETCH_MS }
+          : { entity, name, pending: false, stat: null, retryAt: Date.now() + MIN_REFETCH_MS };
+        this._lastDeps = null;
+        this._maybeFetch();
+        this._update();
+      });
+    return this._imported.pending;
   }
 
   _type(st) {
@@ -230,7 +297,7 @@ export class UtilityMeterCard extends HTMLElement {
     const h = this._hass;
     if (!h || !this._config) return null;
     const c = this._config;
-    const ids = [this._entity(), c.flow_entity, c.leak_entity, c.valve_entity, c.price_entity, c.conversion_factor_entity, ...Object.values(this._utility())];
+    const ids = [this._entity(), c.flow_entity, c.leak_entity, c.valve_entity, c.price_entity, c.conversion_factor_entity, ...["price", "overdue", "date"].map((r) => this._importedRole(r)), ...Object.values(this._utility())];
     return [h.language, h.locale, h.themes?.darkMode, h.config?.currency, this._statsVersion, startOfDay(Date.now()), ...ids.map((id) => h.states[id])];
   }
 
@@ -241,7 +308,7 @@ export class UtilityMeterCard extends HTMLElement {
   _maybeFetch() {
     const h = this._hass;
     const id = this._config && this._statId();
-    if (!h || !id || typeof h.callWS !== "function") return;
+    if (!h || !id || typeof h.callWS !== "function" || this._importedPending()) return;
     const unit = normUnit(h.states[this._entity()]?.attributes?.unit_of_measurement);
     const key = [id, unit, this._config.reference_id, !!this._config.last_complete, h.config?.time_zone].join("|");
     if (this._fetching === key) return;
@@ -298,7 +365,7 @@ export class UtilityMeterCard extends HTMLElement {
     let stats;
     try {
       const [canCompare, hourly, daily] = await Promise.all([compatible, get("hour", addDays(startOfDay(now), extended ? -16 : watched ? -(DEFAULT_WATCH.days + 1) : -2)), withDaily ? get("day", startOfYear(now, -1)) : null]);
-      stats = { hourly: statRows(hourly?.[id]), daily: withDaily ? statRows(daily?.[id], true) : this._stats?.daily || [] };
+      stats = { hourly: dailyOnly(statRows(hourly?.[id]), id.includes(":")), daily: withDaily ? statRows(daily?.[id], true) : this._stats?.daily || [] };
       if (extended) stats.common = this._commonDays(stats.hourly, canCompare && !hourly?.noComparison ? statRows(hourly?.[ref]) : [], now, unit);
       if (withDaily) this._dailyAt = now;
     } catch (err) {
@@ -348,7 +415,7 @@ export class UtilityMeterCard extends HTMLElement {
     const result = c.last_complete ? data?.latest?.pair : data?.sum;
     if (!result) return `<div class="ms">${esc(this._t("no_overlap"))}</div>`;
     const signed = (v, n) => (v > 0 ? "+" : "") + fmtNum(v, this._locale(), n);
-    const name = esc(c.primary_name || this._statId());
+    const name = esc(this._primaryName());
     const ref = esc(c.reference_name || c.reference_id);
     const end = new Date(result.end).toLocaleString(this._locale(), { timeZone: this._hass.config?.time_zone, day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
     const period = c.last_complete ? data.latest.label : data.week[0].label + " → " + end;
@@ -382,7 +449,7 @@ export class UtilityMeterCard extends HTMLElement {
       }).join("");
       return `<path d="${path}" fill="none" ${stroke(key)} stroke-width="2" stroke-linecap="round"/>`;
     };
-    return `<div style="overflow-wrap:anywhere">${legend("primary", this._config.primary_name || this._statId())} · ${legend("reference", this._config.reference_name || this._config.reference_id)} · ${esc(result.unit)}<svg viewBox="0 0 340 100" style="width:100%;height:auto;display:block">${graph("primary")}${graph("reference")}</svg>${esc(period)}${result.partial ? " · " + esc(this._t("partial")) : ""}</div>`;
+    return `<div style="overflow-wrap:anywhere">${legend("primary", this._primaryName())} · ${legend("reference", this._config.reference_name || this._config.reference_id)} · ${esc(result.unit)}<svg viewBox="0 0 340 100" style="width:100%;height:auto;display:block">${graph("primary")}${graph("reference")}</svg>${esc(period)}${result.partial ? " · " + esc(this._t("partial")) : ""}</div>`;
   }
 
   _hasStats() {
@@ -533,7 +600,10 @@ export class UtilityMeterCard extends HTMLElement {
       active = !!row && row.v > 0 && now - row.e < HOUR;
     }
     const valve = this._valve();
-    return { id, st, type, unit, now, fw, stats, periods, leakOn, threshold, night, sensor, sensorWet, high, limit, leak, status, flow, active, valve, watchOn, run, runHours, runThreshold, continuous, usual, abnormal };
+    // A meter whose daily reading is later than its integration's limit (Veolia Compteur's "Reading overdue" on).
+    const late = this._importedRole("overdue");
+    const overdue = late && this._s(late)?.state === "on" ? { id: late, date: this._s(this._importedRole("date"))?.state } : null;
+    return { id, st, type, unit, now, fw, stats, periods, leakOn, threshold, night, sensor, sensorWet, high, limit, leak, status, flow, active, valve, watchOn, run, runHours, runThreshold, continuous, usual, abnormal, overdue };
   }
 
   // The shut-off valve (`valve_entity`): a `valve` entity (open / opening / closed / closing), or a `switch` /
@@ -577,7 +647,9 @@ export class UtilityMeterCard extends HTMLElement {
 
   _price() {
     const c = this._config;
-    const ps = this._s(c.price_entity);
+    // Veolia Compteur, Suez Water: their "Water price" sensor (per m³, fixed fee excluded) unless a price is set.
+    const auto = c.price === undefined || c.price === "" ? this._importedRole("price") : undefined;
+    const ps = this._s(c.price_entity || auto);
     const p = ps ? num(ps) : Number(c.price);
     return Number.isFinite(p) && p >= 0 && (ps || (c.price !== undefined && c.price !== "")) ? p : null;
   }
@@ -724,6 +796,12 @@ export class UtilityMeterCard extends HTMLElement {
     if (m.high) {
       out.push(`<div class="alert warn clickable" role="button" tabindex="0" data-entity="${esc(m.periods.day.entity)}">${svgIcon(ICONS.alert)}<span>${esc(this._t("high_alert", { value: this._amount(m, m.limit) }))}</span></div>`);
     }
+    if (m.overdue) {
+      const day = /^\d{4}-\d{2}-\d{2}$/.test(m.overdue.date || "") ? new Date(`${m.overdue.date}T12:00:00`) : null;
+      const year = day && day.getFullYear() !== new Date(m.now).getFullYear() ? { year: "numeric" } : {};
+      const text = day ? this._t("reading_overdue", { date: day.toLocaleDateString(loc, { day: "numeric", month: "long", ...year }) }) : this._t("reading_overdue_unknown");
+      out.push(`<div class="alert warn clickable" role="button" tabindex="0" data-entity="${esc(m.overdue.id)}">${svgIcon(ICONS.alert)}<span>${esc(text)}</span></div>`);
+    }
     return out.join("");
   }
 
@@ -743,10 +821,10 @@ export class UtilityMeterCard extends HTMLElement {
 
   _art(m) {
     const uid = this._uid;
-    if (m.type === "water") return waterArt(num(m.st), uid);
-    if (m.type === "gas") return gasArt(num(m.st), uid);
+    if (m.type === "water") return waterArt(this._indexValue(m), uid);
+    if (m.type === "gas") return gasArt(this._indexValue(m), uid);
     const power = m.flow?.v != null ? fmtNum(Math.round(Math.abs(m.flow.v)), this._locale(), 0) : "———";
-    return electricArt(num(m.st), this._pictureStyle(m), power, uid);
+    return electricArt(this._indexValue(m), this._pictureStyle(m), power, uid);
   }
 
   // The meter picture: in the body (classic header), or big at the right of the illustrated header (`banner`),
@@ -772,8 +850,8 @@ export class UtilityMeterCard extends HTMLElement {
   _hero(m) {
     const c = this._config;
     const info = [];
-    if (c.show_index !== false) {
-      const v = num(m.st);
+    if (this._showIndex()) {
+      const v = this._indexValue(m);
       const value = v === null ? "—" : fmtNum(v, this._locale(), indexDigits(m.unit, c), indexDigits(m.unit, c));
       info.push(
         `<div class="index clickable" role="button" tabindex="0" data-entity="${esc(m.id)}"><div class="k">${esc(this._t("index"))}</div><div class="v">${esc(value)}${m.unit ? `<small>${esc(m.unit)}</small>` : ""}</div></div>`,
@@ -1004,8 +1082,8 @@ export class UtilityMeterMiniCard extends UtilityMeterCard {
     this._m = m;
     this._leakNow = m.leak;
     const c = this._config;
-    const v = num(m.st);
-    const index = c.show_index === false || v === null ? "" : `${fmtNum(v, this._locale(), indexDigits(m.unit, c), indexDigits(m.unit, c))} ${m.unit}`.trim();
+    const v = this._indexValue(m);
+    const index = !this._showIndex() || v === null ? "" : `${fmtNum(v, this._locale(), indexDigits(m.unit, c), indexDigits(m.unit, c))} ${m.unit}`.trim();
     const stat = (p, key) => {
       const x = m.periods[p];
       const cost = this._cost(m, x.cur);

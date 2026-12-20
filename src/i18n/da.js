@@ -14,7 +14,7 @@ export default {
   consumption: "Forbrug", history: "Historik", night: "Natovervågning", tab_day: "Dag", tab_week: "Uge", tab_month: "Måned", tab_year: "År",
   average: "Gennemsnit {value}", cost: "Pris", flow: "Flow", status_ok: "Normal", status_leak: "Mistanke om lækage", status_high: "Højt forbrug", status_unavailable: "Utilgængelig",
   leak_alert: "Konstant flow hele natten: mindst {value} hver time fra {start} til {end}", leak_sensor: "{name} melder en lækage",
-  high_alert: "Dagens forbrug er over dagsgrænsen ({value})", night_window: "Natperiode", night_lowest: "Laveste time i nat",
+  high_alert: "Dagens forbrug er over dagsgrænsen ({value})", reading_overdue: "Ingen ny daglig aflæsning fra leverandøren siden {date}", reading_overdue_unknown: "Ingen ny daglig aflæsning fra leverandøren", night_window: "Natperiode", night_lowest: "Laveste time i nat",
   night_threshold: "Alarmtærskel", sensor_ok: "Tør", sensor_wet: "Lækage registreret", no_stats: "Ingen langtidsstatistik for denne måler endnu", loading: "Indlæser…",
   close: "Luk", per_hour: "{value}/t", zoom_in: "Vis detaljer", zoom_out: "Vis mindre", no_meter: "Ingen vand- eller gasmåler fundet", unknown_entity: "Enhed ikke fundet",
   entity: "Måler (målerstandssensor)", title: "Titel", meter_type: "Målertype", type_auto: "Automatisk", type_water: "Vand", type_gas: "Gas", chart_period: "Standarddiagram",

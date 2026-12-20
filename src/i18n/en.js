@@ -42,6 +42,8 @@ export default {
   leak_alert: "Continuous flow all night: at least {value} every hour from {start} to {end}",
   leak_sensor: "{name} reports a leak",
   high_alert: "Today's consumption is above the daily limit ({value})",
+  reading_overdue: "No new daily reading from the supplier since {date}",
+  reading_overdue_unknown: "No new daily reading from the supplier",
   night_window: "Night window",
   night_lowest: "Lowest hour last night",
   night_threshold: "Alert threshold",

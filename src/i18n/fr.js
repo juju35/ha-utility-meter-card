@@ -14,7 +14,7 @@ export default {
   consumption: "Consommation", history: "Historique", night: "Surveillance nocturne", tab_day: "Jour", tab_week: "Semaine", tab_month: "Mois", tab_year: "Année",
   average: "Moyenne {value}", cost: "Coût", flow: "Débit", power: "Puissance", status_ok: "Normal", status_leak: "Fuite suspectée", status_high: "Consommation élevée", status_unavailable: "Indisponible",
   leak_alert: "Débit continu toute la nuit : au moins {value} chaque heure de {start} à {end}", leak_sensor: "{name} signale une fuite",
-  high_alert: "La consommation du jour dépasse la limite journalière ({value})", night_window: "Plage nocturne", night_lowest: "Heure la plus basse la nuit dernière",
+  high_alert: "La consommation du jour dépasse la limite journalière ({value})", reading_overdue: "Aucun nouveau relevé journalier du fournisseur depuis le {date}", reading_overdue_unknown: "Aucun nouveau relevé journalier du fournisseur", night_window: "Plage nocturne", night_lowest: "Heure la plus basse la nuit dernière",
   night_threshold: "Seuil d'alerte", sensor_ok: "Sec", sensor_wet: "Fuite détectée", no_stats: "Pas encore de statistiques long terme pour ce compteur", loading: "Chargement…",
   close: "Fermer", per_hour: "{value}/h", zoom_in: "Afficher les détails", zoom_out: "Réduire", no_meter: "Aucun compteur d'eau, de gaz ou d'électricité trouvé", unknown_entity: "Entité introuvable",
   entity: "Compteur (capteur d'index)", title: "Titre", meter_type: "Type de compteur", type_auto: "Automatique", type_water: "Eau", type_gas: "Gaz", type_electricity: "Électricité", chart_period: "Graphique par défaut",

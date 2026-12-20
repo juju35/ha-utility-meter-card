@@ -14,7 +14,7 @@ export default {
   consumption: "Потребление", history: "История", night: "Нощно наблюдение", tab_day: "Ден", tab_week: "Седмица", tab_month: "Месец", tab_year: "Година",
   average: "Средно {value}", cost: "Разход", flow: "Дебит", status_ok: "Нормално", status_leak: "Подозиран теч", status_high: "Високо потребление", status_unavailable: "Недостъпно",
   leak_alert: "Непрекъснат дебит цяла нощ: поне {value} на всеки час от {start} до {end}", leak_sensor: "{name} съобщава за теч",
-  high_alert: "Днешното потребление надвишава дневния лимит ({value})", night_window: "Нощен период", night_lowest: "Най-нисък час миналата нощ",
+  high_alert: "Днешното потребление надвишава дневния лимит ({value})", reading_overdue: "Няма ново дневно отчитане от доставчика от {date}", reading_overdue_unknown: "Няма ново дневно отчитане от доставчика", night_window: "Нощен период", night_lowest: "Най-нисък час миналата нощ",
   night_threshold: "Праг на тревога", sensor_ok: "Сухо", sensor_wet: "Открит теч", no_stats: "Все още няма дългосрочна статистика за този уред", loading: "Зареждане…",
   close: "Затвори", per_hour: "{value}/ч", zoom_in: "Покажи подробности", zoom_out: "Покажи по-малко", no_meter: "Не е намерен водомер или газомер", unknown_entity: "Обектът не е намерен",
   entity: "Уред (сензор за показание)", title: "Заглавие", meter_type: "Вид уред", type_auto: "Автоматично", type_water: "Вода", type_gas: "Газ", chart_period: "Графика по подразбиране",

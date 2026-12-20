@@ -14,7 +14,7 @@ export default {
   consumption: "Poraba", history: "Zgodovina", night: "Nočni nadzor", tab_day: "Dan", tab_week: "Teden", tab_month: "Mesec", tab_year: "Leto",
   average: "Povprečje {value}", cost: "Strošek", flow: "Pretok", status_ok: "Normalno", status_leak: "Sum puščanja", status_high: "Visoka poraba", status_unavailable: "Ni na voljo",
   leak_alert: "Neprekinjen pretok vso noč: vsaj {value} vsako uro od {start} do {end}", leak_sensor: "{name} javlja puščanje",
-  high_alert: "Današnja poraba presega dnevno omejitev ({value})", night_window: "Nočno okno", night_lowest: "Najnižja ura pretekle noči",
+  high_alert: "Današnja poraba presega dnevno omejitev ({value})", reading_overdue: "Ni novega dnevnega odčitka dobavitelja od {date}", reading_overdue_unknown: "Ni novega dnevnega odčitka dobavitelja", night_window: "Nočno okno", night_lowest: "Najnižja ura pretekle noči",
   night_threshold: "Prag opozorila", sensor_ok: "Suho", sensor_wet: "Zaznano puščanje", no_stats: "Za ta števec še ni dolgoročne statistike", loading: "Nalaganje…",
   close: "Zapri", per_hour: "{value}/h", zoom_in: "Prikaži podrobnosti", zoom_out: "Prikaži manj", no_meter: "Ni najdenega vodomera ali plinomera", unknown_entity: "Entitete ni mogoče najti",
   entity: "Števec (senzor stanja)", title: "Naslov", meter_type: "Vrsta števca", type_auto: "Samodejno", type_water: "Voda", type_gas: "Plin", chart_period: "Privzeti graf",

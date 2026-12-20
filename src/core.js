@@ -3,7 +3,7 @@
  * https://github.com/juju35/ha-utility-meter-card
  *
  * Lovelace cards for water and gas meters, whatever the integration: a cumulative `sensor` with the `water` or `gas`
- * device class (pulse counters, Gazpar / GRDF, Suez, Veolia, Eau de Paris…, utility_meter helpers) and its long-term
+ * device class (pulse counters, Gazpar / GRDF, Suez, Veolia, SEDIF, Agur, Eaux de Marseille, Eau de Paris…, utility_meter helpers) and its long-term
  * statistics, read through the `recorder/statistics_during_period` WebSocket command.
  * Index, consumption of the day / week / month / year compared with the same point of the previous period, history
  * chart, optional cost and night leak detection (continuous flow through the night).

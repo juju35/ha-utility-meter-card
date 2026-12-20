@@ -14,7 +14,7 @@ export default {
   consumption: "Verbruik", history: "Geschiedenis", night: "Nachtbewaking", tab_day: "Dag", tab_week: "Week", tab_month: "Maand", tab_year: "Jaar",
   average: "Gemiddelde {value}", cost: "Kosten", flow: "Debiet", status_ok: "Normaal", status_leak: "Mogelijk lek", status_high: "Hoog verbruik", status_unavailable: "Niet beschikbaar",
   leak_alert: "De hele nacht doorlopend verbruik: minstens {value} per uur van {start} tot {end}", leak_sensor: "{name} meldt een lek",
-  high_alert: "Het verbruik van vandaag ligt boven de daglimiet ({value})", night_window: "Nachtperiode", night_lowest: "Laagste uur afgelopen nacht",
+  high_alert: "Het verbruik van vandaag ligt boven de daglimiet ({value})", reading_overdue: "Geen nieuwe dagstand van de leverancier sinds {date}", reading_overdue_unknown: "Geen nieuwe dagstand van de leverancier", night_window: "Nachtperiode", night_lowest: "Laagste uur afgelopen nacht",
   night_threshold: "Alarmdrempel", sensor_ok: "Droog", sensor_wet: "Lek gedetecteerd", no_stats: "Nog geen langetermijnstatistieken voor deze meter", loading: "Laden…",
   close: "Sluiten", per_hour: "{value}/u", zoom_in: "Details tonen", zoom_out: "Minder tonen", no_meter: "Geen water- of gasmeter gevonden", unknown_entity: "Entiteit niet gevonden",
   entity: "Meter (meterstandsensor)", title: "Titel", meter_type: "Type meter", type_auto: "Automatisch", type_water: "Water", type_gas: "Gas", chart_period: "Standaardgrafiek",

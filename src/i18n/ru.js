@@ -14,7 +14,7 @@ export default {
   consumption: "Потребление", history: "История", night: "Ночной контроль", tab_day: "День", tab_week: "Неделя", tab_month: "Месяц", tab_year: "Год",
   average: "В среднем {value}", cost: "Стоимость", flow: "Расход", status_ok: "Норма", status_leak: "Подозрение на утечку", status_high: "Высокое потребление", status_unavailable: "Недоступно",
   leak_alert: "Непрерывный расход всю ночь: не менее {value} каждый час с {start} до {end}", leak_sensor: "{name} сообщает об утечке",
-  high_alert: "Сегодняшнее потребление превышает дневной лимит ({value})", night_window: "Ночной интервал", night_lowest: "Минимальный час прошлой ночью",
+  high_alert: "Сегодняшнее потребление превышает дневной лимит ({value})", reading_overdue: "Нет новых суточных показаний от поставщика с {date}", reading_overdue_unknown: "Нет новых суточных показаний от поставщика", night_window: "Ночной интервал", night_lowest: "Минимальный час прошлой ночью",
   night_threshold: "Порог тревоги", sensor_ok: "Сухо", sensor_wet: "Обнаружена утечка", no_stats: "Для этого счётчика пока нет долгосрочной статистики", loading: "Загрузка…",
   close: "Закрыть", per_hour: "{value}/ч", zoom_in: "Подробнее", zoom_out: "Свернуть", no_meter: "Счётчик воды или газа не найден", unknown_entity: "Объект не найден",
   entity: "Счётчик (датчик показаний)", title: "Заголовок", meter_type: "Тип счётчика", type_auto: "Автоматически", type_water: "Вода", type_gas: "Газ", chart_period: "График по умолчанию",

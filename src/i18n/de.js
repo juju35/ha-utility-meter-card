@@ -14,7 +14,7 @@ export default {
   consumption: "Verbrauch", history: "Verlauf", night: "Nachtüberwachung", tab_day: "Tag", tab_week: "Woche", tab_month: "Monat", tab_year: "Jahr",
   average: "Durchschnitt {value}", cost: "Kosten", flow: "Durchfluss", status_ok: "Normal", status_leak: "Leck vermutet", status_high: "Hoher Verbrauch", status_unavailable: "Nicht verfügbar",
   leak_alert: "Durchgehender Durchfluss die ganze Nacht: mindestens {value} pro Stunde von {start} bis {end}", leak_sensor: "{name} meldet ein Leck",
-  high_alert: "Der heutige Verbrauch liegt über dem Tageslimit ({value})", night_window: "Nachtzeitraum", night_lowest: "Niedrigste Stunde letzte Nacht",
+  high_alert: "Der heutige Verbrauch liegt über dem Tageslimit ({value})", reading_overdue: "Kein neuer Tageswert des Versorgers seit {date}", reading_overdue_unknown: "Kein neuer Tageswert des Versorgers", night_window: "Nachtzeitraum", night_lowest: "Niedrigste Stunde letzte Nacht",
   night_threshold: "Alarmschwelle", sensor_ok: "Trocken", sensor_wet: "Leck erkannt", no_stats: "Noch keine Langzeitstatistiken für diesen Zähler", loading: "Wird geladen…",
   close: "Schließen", per_hour: "{value}/h", zoom_in: "Details anzeigen", zoom_out: "Weniger anzeigen", no_meter: "Kein Wasser- oder Gaszähler gefunden", unknown_entity: "Entität nicht gefunden",
   entity: "Zähler (Zählerstand-Sensor)", title: "Titel", meter_type: "Zählerart", type_auto: "Automatisch", type_water: "Wasser", type_gas: "Gas", chart_period: "Standarddiagramm",

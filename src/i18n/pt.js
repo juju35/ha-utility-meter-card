@@ -14,7 +14,7 @@ export default {
   consumption: "Consumo", history: "Histórico", night: "Vigilância noturna", tab_day: "Dia", tab_week: "Semana", tab_month: "Mês", tab_year: "Ano",
   average: "Média {value}", cost: "Custo", flow: "Caudal", status_ok: "Normal", status_leak: "Possível fuga", status_high: "Consumo elevado", status_unavailable: "Indisponível",
   leak_alert: "Caudal contínuo toda a noite: pelo menos {value} por hora das {start} às {end}", leak_sensor: "{name} indica uma fuga",
-  high_alert: "O consumo de hoje ultrapassa o limite diário ({value})", night_window: "Período noturno", night_lowest: "Hora mais baixa da noite passada",
+  high_alert: "O consumo de hoje ultrapassa o limite diário ({value})", reading_overdue: "Sem nova leitura diária do fornecedor desde {date}", reading_overdue_unknown: "Sem nova leitura diária do fornecedor", night_window: "Período noturno", night_lowest: "Hora mais baixa da noite passada",
   night_threshold: "Limiar de alerta", sensor_ok: "Seco", sensor_wet: "Fuga detetada", no_stats: "Ainda não há estatísticas de longo prazo para este contador", loading: "A carregar…",
   close: "Fechar", per_hour: "{value}/h", zoom_in: "Mostrar detalhes", zoom_out: "Mostrar menos", no_meter: "Nenhum contador de água ou gás encontrado", unknown_entity: "Entidade não encontrada",
   entity: "Contador (sensor de leitura)", title: "Título", meter_type: "Tipo de contador", type_auto: "Automático", type_water: "Água", type_gas: "Gás", chart_period: "Gráfico predefinido",
