@@ -379,6 +379,28 @@ export const listMeters = (hass) =>
       return rank(a) - rank(b) || a.entity_id.localeCompare(b.entity_id);
     });
 
+// Veolia Compteur (damien51/ha-veolia-compteur): the other sensors of the meter's device, by translation key
+// ({ water_price, reading_overdue, reading_date, … }), or null for a meter of another integration.
+export const VEOLIA = "veolia_compteur";
+export const veoliaSiblings = (hass, entity) => {
+  const reg = hass?.entities?.[entity];
+  if (reg?.platform !== VEOLIA || !reg.device_id) return null;
+  const out = {};
+  for (const e of Object.values(hass.entities)) {
+    if (e.device_id === reg.device_id && e.platform === VEOLIA && e.translation_key && !out[e.translation_key]) out[e.translation_key] = e.entity_id;
+  }
+  return out;
+};
+
+// Its daily statistic, imported on the day of use (`veolia_compteur:eau_<subscription>`) where the index sensor's own
+// statistics fall on the day Veolia published: the one of the subscription in the device name ("Veolia Compteur
+// <subscription>"), else the only one there is, else none.
+export const veoliaStatistic = (ids, deviceName) => {
+  const list = ids.filter((id) => id.startsWith(`${VEOLIA}:eau_`));
+  const sub = String(deviceName || "").replace(/^veolia compteur\s*/i, "").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
+  return list.find((id) => sub && id === `${VEOLIA}:eau_${sub}`) || (list.length === 1 ? list[0] : null);
+};
+
 // utility_meter helpers fed by this meter, by period: { day: entity_id, … }.
 export const UM_PERIODS = { daily: "day", weekly: "week", monthly: "month", yearly: "year" };
 export const utilityMeters = (hass, entity) => {

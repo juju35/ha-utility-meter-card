@@ -14,7 +14,7 @@ export default {
   consumption: "Patēriņš", history: "Vēsture", night: "Nakts uzraudzība", tab_day: "Diena", tab_week: "Nedēļa", tab_month: "Mēnesis", tab_year: "Gads",
   average: "Vidēji {value}", cost: "Izmaksas", flow: "Plūsma", status_ok: "Normāli", status_leak: "Aizdomas par noplūdi", status_high: "Liels patēriņš", status_unavailable: "Nav pieejams",
   leak_alert: "Nepārtraukta plūsma visu nakti: vismaz {value} katru stundu no {start} līdz {end}", leak_sensor: "{name} ziņo par noplūdi",
-  high_alert: "Šodienas patēriņš pārsniedz dienas limitu ({value})", night_window: "Nakts periods", night_lowest: "Zemākā stunda pagājušajā naktī",
+  high_alert: "Šodienas patēriņš pārsniedz dienas limitu ({value})", reading_overdue: "Kopš {date} nav jauna piegādātāja dienas rādījuma", reading_overdue_unknown: "Nav jauna piegādātāja dienas rādījuma", night_window: "Nakts periods", night_lowest: "Zemākā stunda pagājušajā naktī",
   night_threshold: "Brīdinājuma slieksnis", sensor_ok: "Sauss", sensor_wet: "Konstatēta noplūde", no_stats: "Šim skaitītājam vēl nav ilgtermiņa statistikas", loading: "Ielādē…",
   close: "Aizvērt", per_hour: "{value}/h", zoom_in: "Rādīt detaļas", zoom_out: "Rādīt mazāk", no_meter: "Nav atrasts neviens ūdens vai gāzes skaitītājs", unknown_entity: "Entītija nav atrasta",
   entity: "Skaitītājs (rādījuma sensors)", title: "Virsraksts", meter_type: "Skaitītāja veids", type_auto: "Automātiski", type_water: "Ūdens", type_gas: "Gāze", chart_period: "Noklusējuma diagramma",

@@ -14,7 +14,7 @@ export default {
   consumption: "Consum", history: "Istoric", night: "Supraveghere nocturnă", tab_day: "Zi", tab_week: "Săptămână", tab_month: "Lună", tab_year: "An",
   average: "Medie {value}", cost: "Cost", flow: "Debit", status_ok: "Normal", status_leak: "Posibilă scurgere", status_high: "Consum ridicat", status_unavailable: "Indisponibil",
   leak_alert: "Debit continuu toată noaptea: cel puțin {value} în fiecare oră de la {start} la {end}", leak_sensor: "{name} semnalează o scurgere",
-  high_alert: "Consumul de azi depășește limita zilnică ({value})", night_window: "Interval nocturn", night_lowest: "Cea mai mică oră de azi-noapte",
+  high_alert: "Consumul de azi depășește limita zilnică ({value})", reading_overdue: "Nicio citire zilnică nouă de la furnizor din {date}", reading_overdue_unknown: "Nicio citire zilnică nouă de la furnizor", night_window: "Interval nocturn", night_lowest: "Cea mai mică oră de azi-noapte",
   night_threshold: "Prag de alertă", sensor_ok: "Uscat", sensor_wet: "Scurgere detectată", no_stats: "Încă nu există statistici pe termen lung pentru acest contor", loading: "Se încarcă…",
   close: "Închide", per_hour: "{value}/h", zoom_in: "Afișează detaliile", zoom_out: "Afișează mai puțin", no_meter: "Nu s-a găsit niciun contor de apă sau gaz", unknown_entity: "Entitate negăsită",
   entity: "Contor (senzor de index)", title: "Titlu", meter_type: "Tip de contor", type_auto: "Automat", type_water: "Apă", type_gas: "Gaz", chart_period: "Grafic implicit",

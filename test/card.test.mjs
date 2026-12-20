@@ -417,6 +417,49 @@ test("statistic_id reads another statistic than the sensor's", async () => {
   ]);
 });
 
+// A Veolia Compteur meter: the index sensor and its siblings on one device, as the entity registry lists them.
+const veolia = (more = {}) => {
+  const reg = (id, key) => [id, { entity_id: id, platform: "veolia_compteur", device_id: "dev1", translation_key: key }];
+  return {
+    entities: Object.fromEntries([reg("sensor.water_meter", "index"), reg("sensor.veolia_price", "water_price"), reg("binary_sensor.veolia_overdue", "reading_overdue"), reg("sensor.veolia_date", "reading_date")]),
+    devices: { dev1: { id: "dev1", name: "Veolia Compteur 4242" } },
+    ...more,
+  };
+};
+const veoliaStats = (ids) => (msg) => (msg.type === "recorder/list_statistic_ids" ? ids.map((statistic_id) => ({ statistic_id })) : {});
+const veoliaStates = (overdue = "off") => ({
+  ...clone(states),
+  "sensor.veolia_price": { entity_id: "sensor.veolia_price", state: "4.5", attributes: { unit_of_measurement: "EUR/m³" } },
+  "binary_sensor.veolia_overdue": { entity_id: "binary_sensor.veolia_overdue", state: overdue, attributes: {} },
+  "sensor.veolia_date": { entity_id: "sensor.veolia_date", state: "2026-11-05", attributes: {} },
+});
+
+test("Veolia Compteur: the statistic dated on the day of use, of the device's subscription", async () => {
+  const { hass } = await newCard({}, { st: veoliaStates(), stats: veoliaStats(["veolia_compteur:eau_1111", "veolia_compteur:eau_4242", "veolia_compteur:cout_4242"]), extra: veolia() });
+  const ids = hass.calls.filter((c) => c[0] === "ws" && c[1].type === "recorder/statistics_during_period").map((c) => c[1].statistic_ids[0]);
+  assert.deepEqual(plain(ids), ["veolia_compteur:eau_4242", "veolia_compteur:eau_4242"]);
+});
+
+test("Veolia Compteur: the only Veolia statistic, else the sensor's own; statistic_id still wins", async () => {
+  const renamed = veolia({ devices: { dev1: { id: "dev1", name: "Water" } } });
+  const read = (hass) => hass.calls.filter((c) => c[0] === "ws" && c[1].type === "recorder/statistics_during_period").map((c) => c[1].statistic_ids[0])[0];
+  assert.equal(read((await newCard({}, { st: veoliaStates(), stats: veoliaStats(["veolia_compteur:eau_9"]), extra: renamed })).hass), "veolia_compteur:eau_9");
+  assert.equal(read((await newCard({}, { st: veoliaStates(), stats: veoliaStats(["veolia_compteur:eau_1", "veolia_compteur:eau_2"]), extra: renamed })).hass), "sensor.water_meter");
+  const own = await newCard({ statistic_id: "other:stat" }, { st: veoliaStates(), stats: veoliaStats(["veolia_compteur:eau_4242"]), extra: veolia() });
+  assert.equal(read(own.hass), "other:stat");
+  assert.ok(!own.hass.calls.some((c) => c[0] === "ws" && c[1].type === "recorder/list_statistic_ids"));
+});
+
+test("Veolia Compteur: its water price by default, and the overdue reading alert", async () => {
+  const { card, html } = await newCard({}, { st: veoliaStates("on"), stats: veoliaStats(["veolia_compteur:eau_4242"]), extra: veolia() });
+  assert.equal(card._price(), 4.5);
+  assert.match(html(), /No new daily reading from the supplier since November 5/);
+  assert.match(html(), /data-entity="binary_sensor.veolia_overdue"/);
+  const fixed = await newCard({ price: 2 }, { st: veoliaStates(), stats: veoliaStats([]), extra: veolia() });
+  assert.equal(fixed.card._price(), 2);
+  assert.doesNotMatch(fixed.html(), /No new daily reading/);
+});
+
 test("statistics come in the sensor's unit, once an hour and every 10 minutes, shared by cards on the same meter", async () => {
   const { card, hass } = await newCard();
   const ws = () => hass.calls.filter((c) => c[0] === "ws").map((c) => c[1]);

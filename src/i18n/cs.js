@@ -14,7 +14,7 @@ export default {
   consumption: "Spotřeba", history: "Historie", night: "Noční dohled", tab_day: "Den", tab_week: "Týden", tab_month: "Měsíc", tab_year: "Rok",
   average: "Průměr {value}", cost: "Náklady", flow: "Průtok", status_ok: "Normální", status_leak: "Podezření na únik", status_high: "Vysoká spotřeba", status_unavailable: "Nedostupné",
   leak_alert: "Nepřetržitý průtok celou noc: alespoň {value} každou hodinu od {start} do {end}", leak_sensor: "{name} hlásí únik",
-  high_alert: "Dnešní spotřeba překračuje denní limit ({value})", night_window: "Noční okno", night_lowest: "Nejnižší hodina minulé noci",
+  high_alert: "Dnešní spotřeba překračuje denní limit ({value})", reading_overdue: "Žádný nový denní odečet od dodavatele od {date}", reading_overdue_unknown: "Žádný nový denní odečet od dodavatele", night_window: "Noční okno", night_lowest: "Nejnižší hodina minulé noci",
   night_threshold: "Práh upozornění", sensor_ok: "Sucho", sensor_wet: "Zjištěn únik", no_stats: "Pro toto měřidlo zatím nejsou dlouhodobé statistiky", loading: "Načítání…",
   close: "Zavřít", per_hour: "{value}/h", zoom_in: "Zobrazit podrobnosti", zoom_out: "Zobrazit méně", no_meter: "Nebyl nalezen žádný vodoměr ani plynoměr", unknown_entity: "Entita nenalezena",
   entity: "Měřidlo (senzor stavu)", title: "Název", meter_type: "Typ měřidla", type_auto: "Automaticky", type_water: "Voda", type_gas: "Plyn", chart_period: "Výchozí graf",

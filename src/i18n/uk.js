@@ -14,7 +14,7 @@ export default {
   consumption: "Споживання", history: "Історія", night: "Нічний контроль", tab_day: "День", tab_week: "Тиждень", tab_month: "Місяць", tab_year: "Рік",
   average: "У середньому {value}", cost: "Вартість", flow: "Витрата", status_ok: "Норма", status_leak: "Підозра на витік", status_high: "Високе споживання", status_unavailable: "Недоступно",
   leak_alert: "Безперервна витрата всю ніч: щонайменше {value} щогодини з {start} до {end}", leak_sensor: "{name} повідомляє про витік",
-  high_alert: "Сьогоднішнє споживання перевищує денний ліміт ({value})", night_window: "Нічний інтервал", night_lowest: "Найнижча година минулої ночі",
+  high_alert: "Сьогоднішнє споживання перевищує денний ліміт ({value})", reading_overdue: "Немає нових добових показів від постачальника з {date}", reading_overdue_unknown: "Немає нових добових показів від постачальника", night_window: "Нічний інтервал", night_lowest: "Найнижча година минулої ночі",
   night_threshold: "Поріг тривоги", sensor_ok: "Сухо", sensor_wet: "Виявлено витік", no_stats: "Для цього лічильника ще немає довгострокової статистики", loading: "Завантаження…",
   close: "Закрити", per_hour: "{value}/год", zoom_in: "Докладніше", zoom_out: "Згорнути", no_meter: "Лічильник води чи газу не знайдено", unknown_entity: "Об'єкт не знайдено",
   entity: "Лічильник (датчик показників)", title: "Заголовок", meter_type: "Тип лічильника", type_auto: "Автоматично", type_water: "Вода", type_gas: "Газ", chart_period: "Графік за замовчуванням",

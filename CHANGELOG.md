@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.7.0 - 2026-12-20
+
+### Features
+- **Veolia Compteur support** ([damien51/ha-veolia-compteur](https://github.com/damien51/ha-veolia-compteur)): with its *Meter index* sensor as `entity`, the card reads by itself the daily statistic the integration imports on the day of use (`veolia_compteur:eau_<subscription>`) instead of the sensor's own statistics, which fall on the day Veolia publishes; prices the consumption with its *Water price* sensor unless `price` or `price_entity` is set; and shows an amber warning with the date of the last reading while its *Reading overdue* sensor is on, in every language. `statistic_id` still overrides the statistic.
+
 ## 1.6.0 - 2026-12-19
 
 ### Features

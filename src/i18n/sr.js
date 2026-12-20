@@ -14,7 +14,7 @@ export default {
   consumption: "Потрошња", history: "Историја", night: "Ноћни надзор", tab_day: "Дан", tab_week: "Недеља", tab_month: "Месец", tab_year: "Година",
   average: "Просек {value}", cost: "Трошак", flow: "Проток", status_ok: "Нормално", status_leak: "Сумња на цурење", status_high: "Висока потрошња", status_unavailable: "Недоступно",
   leak_alert: "Непрекидан проток целе ноћи: најмање {value} сваког сата од {start} до {end}", leak_sensor: "{name} пријављује цурење",
-  high_alert: "Данашња потрошња је изнад дневног ограничења ({value})", night_window: "Ноћни период", night_lowest: "Најнижи сат прошле ноћи",
+  high_alert: "Данашња потрошња је изнад дневног ограничења ({value})", reading_overdue: "Нема новог дневног очитавања од добављача од {date}", reading_overdue_unknown: "Нема новог дневног очитавања од добављача", night_window: "Ноћни период", night_lowest: "Најнижи сат прошле ноћи",
   night_threshold: "Праг упозорења", sensor_ok: "Суво", sensor_wet: "Откривено цурење", no_stats: "Још нема дугорочне статистике за ово бројило", loading: "Учитавање…",
   close: "Затвори", per_hour: "{value}/h", zoom_in: "Прикажи детаље", zoom_out: "Прикажи мање", no_meter: "Није пронађен водомер ни гасомер", unknown_entity: "Ентитет није пронађен",
   entity: "Бројило (сензор стања)", title: "Наслов", meter_type: "Врста бројила", type_auto: "Аутоматски", type_water: "Вода", type_gas: "Гас", chart_period: "Подразумевани графикон",
