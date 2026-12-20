@@ -519,6 +519,41 @@ test("imported statistics: the device's contract, by identifier or name, per int
   assert.equal(pick("unknown", {}), null);
 });
 
+test("imported statistics: never another contract's when the device tells its own", () => {
+  const pick = (ids, platform, device) => um.importedStatistic(ids, platform, device);
+  // A contract read every quarter has no daily statistic: not the smart meter's of the other contract.
+  assert.equal(pick(["eaux_marseille:daily_consumption_55"], "eaux_marseille", { identifiers: [["eaux_marseille", "66"]] }), null);
+  // Its own daily statistic before another contract's hourly one.
+  assert.equal(pick(["veolia_water:hourly_consumption_c_12", "veolia_water:daily_consumption_c_13"], "veolia_water", { identifiers: [["veolia_water", "C-13"]] }), "veolia_water:daily_consumption_c_13");
+  // Agur's device identifier is the meter, not the contract: the only statistic.
+  assert.equal(pick(["agur:water_consumption_77"], "agur", { identifiers: [["agur", "77"]] }), "agur:water_consumption_77");
+  assert.equal(pick(["agur:water_consumption_77"], "agur", { identifiers: [["agur", "m1"]] }), "agur:water_consumption_77");
+});
+
+test("imported statistics: one row a day at the same hour is daily data", () => {
+  const day = Date.parse(NOW.slice(0, 10) + "T00:00:00Z");
+  const at = (d, h) => ({ s: day - d * 864e5 + h * HOUR, v: 1 });
+  assert.deepEqual(plain(um.dailyOnly([at(3, 6), at(2, 6), at(1, 6)], true)), []);
+  const hourly = [at(1, 6), at(1, 7)];
+  assert.deepEqual(plain(um.dailyOnly(hourly, true)), plain(hourly));
+  assert.deepEqual(plain(um.dailyOnly([at(3, 6), at(2, 9)], true)), plain([at(3, 6), at(2, 9)]));
+});
+
+test("imported statistics: looked up again while the integration has not created it yet", async () => {
+  let ids = [];
+  const stats = (msg) => (msg.type === "recorder/list_statistic_ids" ? ids.map((statistic_id) => ({ statistic_id })) : {});
+  const { card, hass } = await newCard({}, { st: veoliaStates(), stats, extra: veolia() });
+  await flush();
+  assert.equal(card._statId(), "sensor.water_meter");
+  ids = ["veolia_compteur:eau_4242"];
+  um.window.__umWsReset?.();
+  card._imported.retryAt = 1;
+  card.hass = { ...hass, connection: {} };
+  await flush();
+  await flush();
+  assert.equal(card._statId(), "veolia_compteur:eau_4242");
+});
+
 test("Suez Water: zero configuration on its sensor, with its water price", async () => {
   const st = {
     ...clone(states),
@@ -534,6 +569,9 @@ test("Suez Water: zero configuration on its sensor, with its water price", async
   const { card, hass } = await newCard({}, { st, stats: veoliaStats(["suez_water:123_water_consumption_statistics"]), extra });
   assert.equal(card._statId(), "suez_water:123_water_consumption_statistics");
   assert.equal(card._price(), 4.1);
+  // No index sensor: the usage of yesterday is not shown as the index, nor on the drawn meter.
+  assert.doesNotMatch(card.shadowRoot.innerHTML, /class="index clickable"/);
+  assert.match(card.shadowRoot.innerHTML, /class="digits"[^>]*>-----</);
   assert.ok(hass.calls.some((c) => c[0] === "ws" && c[1].statistic_ids?.[0] === "suez_water:123_water_consumption_statistics"));
 });
 

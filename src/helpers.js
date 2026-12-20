@@ -379,18 +379,26 @@ export const listMeters = (hass) =>
       return rank(a) - rank(b) || a.entity_id.localeCompare(b.entity_id);
     });
 
-// An imported statistic of daily volumes (Veolia Compteur, Suez, SEDIF…) keeps one row a day at local midnight in the hourly
-// table: not hourly data (no Day tab, no hourly leak checks). The sensor's own statistics are always hourly.
-export const dailyOnly = (rows, imported) => (imported && rows.length && rows.every((r) => r.s === startOfDay(r.s)) ? [] : rows);
+// An imported statistic of daily volumes (Veolia Compteur, Suez, SEDIF…) keeps one row a day in the hourly table, at
+// the same hour (local midnight, or the portal's reading time): not hourly data (no Day tab, no hourly leak checks).
+// A sensor's own statistics are always hourly.
+export const dailyOnly = (rows, imported) => {
+  if (!imported || !rows.length) return rows;
+  const hour = new Date(rows[0].s).getHours();
+  const days = new Set(rows.map((r) => startOfDay(r.s)));
+  return days.size === rows.length && rows.every((r) => new Date(r.s).getHours() === hour) ? [] : rows;
+};
 
 // Integrations whose readings come as an imported statistic dated on the day of use, where their sensors' own
 // statistics fall on the day the portal published (or have none), by platform: the statistic id around the contract
-// ("prefix|suffix", the first pattern found wins) and the translation keys of the sensors the card reads on their device.
+// ("prefix|suffix", in order of preference), the translation keys of the sensors the card reads on their device,
+// `contractId: false` when the device identifier is not the contract (the only statistic is then taken) and
+// `index: false` when no sensor holds the meter index.
 export const IMPORTED = {
   veolia_compteur: { stats: ["veolia_compteur:eau_"], price: "water_price", overdue: "reading_overdue", date: "reading_date" },
-  suez_water: { stats: ["suez_water:|_water_consumption_statistics"], price: "water_price" },
+  suez_water: { stats: ["suez_water:|_water_consumption_statistics"], price: "water_price", index: false },
   eauidf: { stats: ["eauidf:|_water_consumption"] },
-  agur: { stats: ["agur:water_consumption_"] },
+  agur: { stats: ["agur:water_consumption_"], contractId: false },
   eaux_marseille: { stats: ["eaux_marseille:daily_consumption_"] },
   veolia_water: { stats: ["veolia_water:hourly_consumption_", "veolia_water:daily_consumption_"] },
   veolia: { stats: ["veolia:|_daily_consumption"] },
@@ -411,18 +419,28 @@ export const importedSiblings = (hass, entity) => {
 };
 
 // Its statistic among the recorder's: the one of the device's contract (in its identifiers, else as a word of its
-// name), else the only one there is, else none.
+// name), in order of preference; else, when the device does not tell its contract, the only one there is; else none.
 export const importedStatistic = (ids, platform, device) => {
-  const own = [...(device?.identifiers || []).filter((i) => i?.[0] === platform).map((i) => umSlug(i[1])), umSlug(device?.name)];
-  for (const pattern of IMPORTED[platform]?.stats || []) {
+  const spec = IMPORTED[platform];
+  if (!spec) return null;
+  const known = spec.contractId !== false ? (device?.identifiers || []).filter((i) => i?.[0] === platform).map((i) => umSlug(i[1])) : [];
+  const name = `_${umSlug(device?.name)}_`;
+  const lists = spec.stats.map((pattern) => {
     const [prefix, suffix = ""] = pattern.split("|");
-    const list = ids.filter((id) => id.startsWith(prefix) && id.endsWith(suffix) && id.length > prefix.length + suffix.length);
-    if (!list.length) continue;
-    const contract = (id) => id.slice(prefix.length, id.length - suffix.length);
-    const mine = list.find((id) => own.slice(0, -1).includes(contract(id))) || list.find((id) => `_${own.at(-1)}_`.includes(`_${contract(id)}_`));
-    return mine || (list.length === 1 ? list[0] : null);
+    return ids
+      .filter((id) => id.startsWith(prefix) && id.endsWith(suffix) && id.length > prefix.length + suffix.length)
+      .map((id) => ({ id, contract: id.slice(prefix.length, id.length - suffix.length) }));
+  });
+  for (const test of [(c) => known.includes(c), (c) => name.includes(`_${c}_`)]) {
+    for (const list of lists) {
+      const hit = list.find((x) => test(x.contract));
+      if (hit) return hit.id;
+    }
   }
-  return null;
+  // A contract known and not found has no statistic (a meter read every quarter): never another contract's.
+  if (known.length) return null;
+  const first = lists.find((list) => list.length);
+  return first?.length === 1 ? first[0].id : null;
 };
 
 // utility_meter helpers fed by this meter, by period: { day: entity_id, … }.

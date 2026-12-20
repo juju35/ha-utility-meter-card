@@ -225,6 +225,20 @@ export class UtilityMeterCard extends HTMLElement {
     return this._sibKey.sib;
   }
 
+  // The index: hidden by default, and dashes on the drawn meter, for an integration with no index sensor (Suez Water).
+  _noIndex() {
+    const sib = this._importedSib();
+    return !!sib && IMPORTED[sib.platform].index === false;
+  }
+
+  _showIndex() {
+    return this._config.show_index ?? !this._noIndex();
+  }
+
+  _indexValue(m) {
+    return this._noIndex() ? null : num(m.st);
+  }
+
   // The sibling sensor playing a role (price, overdue, date) for this integration, if it has one.
   _importedRole(role) {
     const sib = this._importedSib();
@@ -252,7 +266,10 @@ export class UtilityMeterCard extends HTMLElement {
       .then((found) => {
         if (this._imported?.entity !== entity || this._imported.name !== name) return;
         // A failed lookup reads the sensor's own statistics meanwhile, rather than nothing.
-        this._imported = found ? { entity, name, pending: false, stat: found.stat } : { entity, name, pending: false, stat: null, retryAt: Date.now() + MIN_REFETCH_MS };
+        // Not there yet (the integration's first synchronization still running): looked up again every 10 minutes.
+        this._imported = found
+          ? { entity, name, pending: false, stat: found.stat, retryAt: found.stat ? 0 : Date.now() + REFETCH_MS }
+          : { entity, name, pending: false, stat: null, retryAt: Date.now() + MIN_REFETCH_MS };
         this._lastDeps = null;
         this._maybeFetch();
         this._update();
@@ -348,7 +365,7 @@ export class UtilityMeterCard extends HTMLElement {
     let stats;
     try {
       const [canCompare, hourly, daily] = await Promise.all([compatible, get("hour", addDays(startOfDay(now), extended ? -16 : watched ? -(DEFAULT_WATCH.days + 1) : -2)), withDaily ? get("day", startOfYear(now, -1)) : null]);
-      stats = { hourly: dailyOnly(statRows(hourly?.[id]), id !== this._entity()), daily: withDaily ? statRows(daily?.[id], true) : this._stats?.daily || [] };
+      stats = { hourly: dailyOnly(statRows(hourly?.[id]), id.includes(":")), daily: withDaily ? statRows(daily?.[id], true) : this._stats?.daily || [] };
       if (extended) stats.common = this._commonDays(stats.hourly, canCompare && !hourly?.noComparison ? statRows(hourly?.[ref]) : [], now, unit);
       if (withDaily) this._dailyAt = now;
     } catch (err) {
@@ -804,10 +821,10 @@ export class UtilityMeterCard extends HTMLElement {
 
   _art(m) {
     const uid = this._uid;
-    if (m.type === "water") return waterArt(num(m.st), uid);
-    if (m.type === "gas") return gasArt(num(m.st), uid);
+    if (m.type === "water") return waterArt(this._indexValue(m), uid);
+    if (m.type === "gas") return gasArt(this._indexValue(m), uid);
     const power = m.flow?.v != null ? fmtNum(Math.round(Math.abs(m.flow.v)), this._locale(), 0) : "———";
-    return electricArt(num(m.st), this._pictureStyle(m), power, uid);
+    return electricArt(this._indexValue(m), this._pictureStyle(m), power, uid);
   }
 
   // The meter picture: in the body (classic header), or big at the right of the illustrated header (`banner`),
@@ -833,8 +850,8 @@ export class UtilityMeterCard extends HTMLElement {
   _hero(m) {
     const c = this._config;
     const info = [];
-    if (c.show_index !== false) {
-      const v = num(m.st);
+    if (this._showIndex()) {
+      const v = this._indexValue(m);
       const value = v === null ? "—" : fmtNum(v, this._locale(), indexDigits(m.unit, c), indexDigits(m.unit, c));
       info.push(
         `<div class="index clickable" role="button" tabindex="0" data-entity="${esc(m.id)}"><div class="k">${esc(this._t("index"))}</div><div class="v">${esc(value)}${m.unit ? `<small>${esc(m.unit)}</small>` : ""}</div></div>`,
@@ -1065,8 +1082,8 @@ export class UtilityMeterMiniCard extends UtilityMeterCard {
     this._m = m;
     this._leakNow = m.leak;
     const c = this._config;
-    const v = num(m.st);
-    const index = c.show_index === false || v === null ? "" : `${fmtNum(v, this._locale(), indexDigits(m.unit, c), indexDigits(m.unit, c))} ${m.unit}`.trim();
+    const v = this._indexValue(m);
+    const index = !this._showIndex() || v === null ? "" : `${fmtNum(v, this._locale(), indexDigits(m.unit, c), indexDigits(m.unit, c))} ${m.unit}`.trim();
     const stat = (p, key) => {
       const x = m.periods[p];
       const cost = this._cost(m, x.cur);
