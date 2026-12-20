@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.7.1 - 2026-12-20
+
+### Fixes
+- **Wider title in the illustrated header** ([#53](https://github.com/juju35/ha-utility-meter-card/issues/53)): the meter name and subtitle may now run over the empty left part of the scene, so a name such as *Einspeisung* or *Wärmepumpenstrom* stays on one line on a phone-wide card instead of wrapping (or being cut mid-word); only the drawn part (panel, pipes, meter) is kept clear. A word is cut only when it does not fit a line on its own, and the gas scene's sun sits a little higher, above the title.
+
 ## 1.7.0 - 2026-12-20
 
 ### Features

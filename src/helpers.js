@@ -681,7 +681,7 @@ export const UM_SCENES = {
       .join("")}</g>` +
     '<path d="M128 66 V80" stroke="#5f6b7a" stroke-width="3"/><path class="um-flow" d="M128 66 V80" stroke="#f5b400" stroke-width="1.4"/>',
   gas: (n) =>
-    `${umStars(n)}${umSunMoon(30, 14, n)}<rect x="60" y="0" width="180" height="80" fill="${n ? "#3a3530" : "#efe3cf"}"/>${umLines(60, 9, 10, n ? "#4a443c" : "#e2d3b8", 0.8)}` +
+    `${umStars(n)}${umSunMoon(30, 10, n)}<rect x="60" y="0" width="180" height="80" fill="${n ? "#3a3530" : "#efe3cf"}"/>${umLines(60, 9, 10, n ? "#4a443c" : "#e2d3b8", 0.8)}` +
     `<rect x="150" y="8" width="26" height="22" rx="1.5" fill="${n ? "#1b2f52" : "#bfe0f7"}" stroke="${n ? "#4a5568" : "#fff"}" stroke-width="1.4"/>` +
     `<rect x="104" y="30" width="56" height="46" rx="2" fill="${n ? "#4a443c" : "#d9c9ab"}" stroke="${n ? "#5a5246" : "#b9a684"}"/>` +
     '<path d="M86 80 V60 H104" stroke="#f5b400" stroke-width="4" fill="none" stroke-linejoin="round"/>' +
@@ -746,6 +746,7 @@ export const BANNER_STYLE = `
   /* The mini card's detail button sits at the top right (5 + 24 px): the whole scene, meter and background, steps
      left of it at full size. */
   .banner.has-zoom .um-scene { right: 34px; }
+  .banner.has-zoom .htext { right: calc(min(200px, 56cqw) * .55 + 34px); }
   .um-pulse { stroke-dasharray: 4 26; opacity: 0; }
   .um-flow { stroke-dasharray: 3 4; opacity: 0; }
   .banner.active .um-pulse { opacity: 1; animation: um-pl 1.4s linear infinite; }
@@ -761,8 +762,9 @@ export const BANNER_STYLE = `
   .night .g-tiles { background: repeating-linear-gradient(90deg, #3a4250 0 18px, #2e3542 18px 19px); box-shadow: none; }
   .g-lawn { background: repeating-linear-gradient(90deg, #5aa83d 0 22px, #6cbb4c 22px 44px); }
   .night .g-lawn { background: repeating-linear-gradient(90deg, #1f4a2a 0 22px, #245433 22px 44px); }
-  /* The round icon and the titles on the left, over the background. */
-  .htext { position: absolute; z-index: 1; left: 0; top: 0; bottom: 10px; right: min(200px, 56cqw); display: flex; align-items: center; gap: 10px;
+  /* The round icon and the titles on the left, over the background. The titles may run over the scene's empty left
+     part: only its drawn right part (from x 90 of the 200 wide view: the panel, the pipes, the meter) is kept clear (#53). */
+  .htext { position: absolute; z-index: 1; left: 0; top: 0; bottom: 10px; right: calc(min(200px, 56cqw) * .55); display: flex; align-items: center; gap: 10px;
            padding: 8px 8px 8px 14px; min-width: 0; }
   .htext .titles { display: flex; flex-direction: column; min-width: 0; }
   .htext .sub { font-size: 13px; color: var(--um-sky-muted); }
@@ -792,10 +794,11 @@ export const BANNER_STYLE = `
   .banner .chip .chip-text { display: inline; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .banner .chip.on { --c: var(--um-accent); }
   .banner + .content { padding-top: 12px; }
-  /* A long meter name (a card in a grid of three columns) takes two lines in the banner, cut after the second. */
-  .htext .name { white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+  /* A long meter name (a card in a grid of three columns) takes two lines in the banner, cut after the second; a word is
+     cut only when it does not fit a line on its own. */
+  .htext .name { white-space: normal; overflow-wrap: break-word; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
   /* Narrow card: no room for the scene beside the text, the background alone stays. */
-  @container um-card (max-width: 320px) { .um-scene { display: none; } .htext { right: 32px; } }
+  @container um-card (max-width: 320px) { .um-scene { display: none; } .htext, .banner.has-zoom .htext { right: 32px; } }
 `;
 
 // #45: pass both series on the same Recorder grid, before moving daily rows to browser time.
