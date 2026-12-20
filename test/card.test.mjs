@@ -483,7 +483,7 @@ test("Veolia Compteur: a failed lookup reads the sensor's statistics, then is as
   await flush();
   assert.equal(card._statId(), "sensor.water_meter");
   fail = false;
-  card._veolia.retryAt = 1;
+  card._imported.retryAt = 1;
   card.hass = { ...hass };
   await flush();
   await flush();
@@ -495,6 +495,46 @@ test("Veolia Compteur: the overdue date carries the year when it is not this yea
   st["sensor.veolia_date"].state = "2025-12-30";
   const { html } = await newCard({}, { st, stats: veoliaStats([]), extra: veolia() });
   assert.match(html(), /since December 30, 2025/);
+});
+
+test("imported statistics: the device's contract, by identifier or name, per integration", () => {
+  const ids = [
+    "suez_water:111_water_consumption_statistics", "suez_water:222_water_consumption_statistics", "suez_water:222_water_cost_statistics",
+    "eauidf:9001_water_consumption", "eauidf:9001_water_cost",
+    "agur:water_consumption_77",
+    "eaux_marseille:monthly_consumption_55", "eaux_marseille:daily_consumption_55",
+    "veolia_water:daily_consumption_c_12", "veolia_water:hourly_consumption_c_12", "veolia_water:flow_qmax_c_12",
+    "veolia_compteur:eau_4242", "veolia_compteur:cout_4242",
+    "veolia:8_daily_consumption", "veolia:8_monthly_consumption", "veolia:8_index",
+  ];
+  const pick = (platform, device) => um.importedStatistic(ids, platform, device);
+  assert.equal(pick("suez_water", { identifiers: [["suez_water", "222"]], name: "Suez" }), "suez_water:222_water_consumption_statistics");
+  assert.equal(pick("suez_water", { identifiers: [["other", "111"]], name: "Kitchen" }), null);
+  assert.equal(pick("eauidf", { identifiers: [], name: "SEDIF Contract 9001" }), "eauidf:9001_water_consumption");
+  assert.equal(pick("agur", { identifiers: [["agur", "meter-x"]], name: "A1B2" }), "agur:water_consumption_77");
+  assert.equal(pick("eaux_marseille", { identifiers: [["eaux_marseille", "55"]] }), "eaux_marseille:daily_consumption_55");
+  assert.equal(pick("veolia_water", { identifiers: [["veolia_water", "C-12"]] }), "veolia_water:hourly_consumption_c_12");
+  assert.equal(pick("veolia_compteur", { name: "Veolia Compteur 4242" }), "veolia_compteur:eau_4242");
+  assert.equal(pick("veolia", { identifiers: [["veolia", "8"]], name: "Veolia" }), "veolia:8_daily_consumption");
+  assert.equal(pick("unknown", {}), null);
+});
+
+test("Suez Water: zero configuration on its sensor, with its water price", async () => {
+  const st = {
+    ...clone(states),
+    "sensor.suez_price": { entity_id: "sensor.suez_price", state: "4.1", attributes: { unit_of_measurement: "EUR/m³" } },
+  };
+  const extra = {
+    entities: {
+      "sensor.water_meter": { entity_id: "sensor.water_meter", platform: "suez_water", device_id: "s", translation_key: "water_usage_yesterday" },
+      "sensor.suez_price": { entity_id: "sensor.suez_price", platform: "suez_water", device_id: "s", translation_key: "water_price" },
+    },
+    devices: { s: { id: "s", name: "Suez water", identifiers: [["suez_water", "123"]] } },
+  };
+  const { card, hass } = await newCard({}, { st, stats: veoliaStats(["suez_water:123_water_consumption_statistics"]), extra });
+  assert.equal(card._statId(), "suez_water:123_water_consumption_statistics");
+  assert.equal(card._price(), 4.1);
+  assert.ok(hass.calls.some((c) => c[0] === "ws" && c[1].statistic_ids?.[0] === "suez_water:123_water_consumption_statistics"));
 });
 
 test("statistics come in the sensor's unit, once an hour and every 10 minutes, shared by cards on the same meter", async () => {

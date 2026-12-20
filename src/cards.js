@@ -2,7 +2,7 @@
 // Cards
 // ---------------------------------------------------------------------------
 import { DEFAULT_COLLAPSED, DEFAULT_LEAK, DEFAULT_WATCH, HOUR, ICONS, MIN_REFETCH_MS, PERIODS, REFETCH_MS, TYPES } from "./core.js";
-import { ART_STYLE, BANNER_STYLE, ENERGY_KWH, UM_ART_VIEW, UM_GROUND, VOLUME_L, addDays, atMinutes, chartSlots, compareMeters, convert, electricArt, esc, firstWeekday, fmtAmount, fmtMoney, fmtNum, fmtPct, gasArt, indexDigits, intlLocale, isEnergy, isMetricVolume, flowRun, isOutside, leakThreshold, listMeters, meterType, nightCheck, usualCheck, normUnit, num, parseTime, periodValues, sharedWS, startOfDay, startOfYear, statRows, svgIcon, t, umIsNight, umScene, utilityMeters, valid, dailyOnly, veoliaSiblings, veoliaStatistic, watchOutside, waterArt } from "./helpers.js";
+import { ART_STYLE, BANNER_STYLE, ENERGY_KWH, UM_ART_VIEW, UM_GROUND, VOLUME_L, addDays, atMinutes, chartSlots, compareMeters, convert, electricArt, esc, firstWeekday, fmtAmount, fmtMoney, fmtNum, fmtPct, gasArt, indexDigits, intlLocale, isEnergy, isMetricVolume, flowRun, isOutside, leakThreshold, listMeters, meterType, nightCheck, usualCheck, normUnit, num, parseTime, periodValues, sharedWS, startOfDay, startOfYear, statRows, svgIcon, t, umIsNight, umScene, utilityMeters, valid, dailyOnly, IMPORTED, importedSiblings, importedStatistic, watchOutside, waterArt } from "./helpers.js";
 import { BASE_STYLE, DIALOG_STYLE, FULL_STYLE, MINI_STYLE, umMorph } from "./styles.js";
 
 export let _umUid = 0;
@@ -207,48 +207,57 @@ export class UtilityMeterCard extends HTMLElement {
   }
 
   _statId() {
-    return this._config?.statistic_id || this._veolia?.stat || this._entity();
+    return this._config?.statistic_id || this._imported?.stat || this._entity();
   }
 
   // The meter's name in a comparison: the statistic read, or the sensor's name when the card found that statistic itself.
   _primaryName() {
-    return this._config.primary_name || (this._veolia?.stat ? this._s(this._entity())?.attributes?.friendly_name : null) || this._statId();
+    return this._config.primary_name || (this._imported?.stat ? this._s(this._entity())?.attributes?.friendly_name : null) || this._statId();
   }
 
-  // A Veolia Compteur meter: its sibling sensors, worked out again only when the entity registry changes.
-  _veoliaSib() {
+  // A meter of an integration that imports its readings (IMPORTED): its sibling sensors by translation key, worked out
+  // again only when the entity registry changes.
+  _importedSib() {
     const h = this._hass;
     const entity = this._entity();
     const reg = h?.entities;
-    if (this._sibKey?.reg !== reg || this._sibKey?.entity !== entity) this._sibKey = { reg, entity, sib: veoliaSiblings(h, entity) };
+    if (this._sibKey?.reg !== reg || this._sibKey?.entity !== entity) this._sibKey = { reg, entity, sib: importedSiblings(h, entity) };
     return this._sibKey.sib;
   }
 
+  // The sibling sensor playing a role (price, overdue, date) for this integration, if it has one.
+  _importedRole(role) {
+    const sib = this._importedSib();
+    return sib ? sib.keys[IMPORTED[sib.platform][role]] : undefined;
+  }
+
   // Its statistic dated on the day of use is looked up once per meter, before any statistics are fetched: true while
-  // the answer is pending (the index sensor's own statistics would show each day on the day Veolia published it).
-  _veoliaPending() {
+  // the answer is pending (the sensor's own statistics would show each day on the day the portal published it).
+  _importedPending() {
     const h = this._hass;
     const entity = this._entity();
-    if (this._config.statistic_id || !this._veoliaSib()) {
-      this._veolia = null;
+    if (this._config.statistic_id || !this._importedSib()) {
+      this._imported = null;
       return false;
     }
-    const name = h.devices?.[h.entities[entity].device_id]?.name;
-    const v = this._veolia;
+    const sib = this._importedSib();
+    const device = h.devices?.[h.entities[entity].device_id];
+    const name = device?.name;
+    const v = this._imported;
     // Known for this meter and device name; after a failed lookup, asked again a minute later.
     if (v?.entity === entity && v.name === name && !(v.retryAt && Date.now() >= v.retryAt)) return v.pending;
-    this._veolia = { entity, name, pending: !v?.retryAt, stat: null };
+    this._imported = { entity, name, pending: !v?.retryAt, stat: null };
     sharedWS(h, { type: "recorder/list_statistic_ids", statistic_type: "sum" })
-      .then((list) => ({ stat: veoliaStatistic(Array.isArray(list) ? list.map((s) => s?.statistic_id || "") : [], name) }), () => null)
+      .then((list) => ({ stat: importedStatistic(Array.isArray(list) ? list.map((s) => s?.statistic_id || "") : [], sib.platform, device) }), () => null)
       .then((found) => {
-        if (this._veolia?.entity !== entity || this._veolia.name !== name) return;
+        if (this._imported?.entity !== entity || this._imported.name !== name) return;
         // A failed lookup reads the sensor's own statistics meanwhile, rather than nothing.
-        this._veolia = found ? { entity, name, pending: false, stat: found.stat } : { entity, name, pending: false, stat: null, retryAt: Date.now() + MIN_REFETCH_MS };
+        this._imported = found ? { entity, name, pending: false, stat: found.stat } : { entity, name, pending: false, stat: null, retryAt: Date.now() + MIN_REFETCH_MS };
         this._lastDeps = null;
         this._maybeFetch();
         this._update();
       });
-    return this._veolia.pending;
+    return this._imported.pending;
   }
 
   _type(st) {
@@ -271,8 +280,7 @@ export class UtilityMeterCard extends HTMLElement {
     const h = this._hass;
     if (!h || !this._config) return null;
     const c = this._config;
-    const sib = this._veoliaSib();
-    const ids = [this._entity(), c.flow_entity, c.leak_entity, c.valve_entity, c.price_entity, c.conversion_factor_entity, sib?.water_price, sib?.reading_overdue, sib?.reading_date, ...Object.values(this._utility())];
+    const ids = [this._entity(), c.flow_entity, c.leak_entity, c.valve_entity, c.price_entity, c.conversion_factor_entity, ...["price", "overdue", "date"].map((r) => this._importedRole(r)), ...Object.values(this._utility())];
     return [h.language, h.locale, h.themes?.darkMode, h.config?.currency, this._statsVersion, startOfDay(Date.now()), ...ids.map((id) => h.states[id])];
   }
 
@@ -283,7 +291,7 @@ export class UtilityMeterCard extends HTMLElement {
   _maybeFetch() {
     const h = this._hass;
     const id = this._config && this._statId();
-    if (!h || !id || typeof h.callWS !== "function" || this._veoliaPending()) return;
+    if (!h || !id || typeof h.callWS !== "function" || this._importedPending()) return;
     const unit = normUnit(h.states[this._entity()]?.attributes?.unit_of_measurement);
     const key = [id, unit, this._config.reference_id, !!this._config.last_complete, h.config?.time_zone].join("|");
     if (this._fetching === key) return;
@@ -575,9 +583,9 @@ export class UtilityMeterCard extends HTMLElement {
       active = !!row && row.v > 0 && now - row.e < HOUR;
     }
     const valve = this._valve();
-    // A Veolia meter whose daily reading is later than the integration's limit ("Reading overdue" on).
-    const sib = this._veoliaSib();
-    const overdue = sib?.reading_overdue && this._s(sib.reading_overdue)?.state === "on" ? { id: sib.reading_overdue, date: this._s(sib.reading_date)?.state } : null;
+    // A meter whose daily reading is later than its integration's limit (Veolia Compteur's "Reading overdue" on).
+    const late = this._importedRole("overdue");
+    const overdue = late && this._s(late)?.state === "on" ? { id: late, date: this._s(this._importedRole("date"))?.state } : null;
     return { id, st, type, unit, now, fw, stats, periods, leakOn, threshold, night, sensor, sensorWet, high, limit, leak, status, flow, active, valve, watchOn, run, runHours, runThreshold, continuous, usual, abnormal, overdue };
   }
 
@@ -622,8 +630,8 @@ export class UtilityMeterCard extends HTMLElement {
 
   _price() {
     const c = this._config;
-    // A Veolia meter: its "Water price" sensor (per m³, fixed fee excluded) unless a price is set.
-    const auto = c.price === undefined || c.price === "" ? this._veoliaSib()?.water_price : undefined;
+    // Veolia Compteur, Suez Water: their "Water price" sensor (per m³, fixed fee excluded) unless a price is set.
+    const auto = c.price === undefined || c.price === "" ? this._importedRole("price") : undefined;
     const ps = this._s(c.price_entity || auto);
     const p = ps ? num(ps) : Number(c.price);
     return Number.isFinite(p) && p >= 0 && (ps || (c.price !== undefined && c.price !== "")) ? p : null;
