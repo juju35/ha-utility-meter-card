@@ -2,7 +2,7 @@
 // Cards
 // ---------------------------------------------------------------------------
 import { DEFAULT_COLLAPSED, DEFAULT_LEAK, DEFAULT_WATCH, HOUR, ICONS, MIN_REFETCH_MS, PERIODS, REFETCH_MS, TYPES } from "./core.js";
-import { ART_STYLE, BANNER_STYLE, ENERGY_KWH, UM_ART_VIEW, UM_GROUND, VOLUME_L, addDays, atMinutes, chartSlots, compareMeters, convert, electricArt, esc, firstWeekday, fmtAmount, fmtMoney, fmtNum, fmtPct, gasArt, indexDigits, intlLocale, isEnergy, isMetricVolume, flowRun, isOutside, leakThreshold, listMeters, meterType, nightCheck, usualCheck, normUnit, num, parseTime, periodValues, sharedWS, startOfDay, startOfYear, statRows, svgIcon, t, umIsNight, umScene, utilityMeters, valid, dailyOnly, IMPORTED, importedSiblings, importedStatistic, watchOutside, waterArt } from "./helpers.js";
+import { ART_STYLE, BANNER_STYLE, ENERGY_KWH, UM_GROUND, VOLUME_L, addDays, atMinutes, chartSlots, compareMeters, convert, electricArt, esc, fitScene, firstWeekday, fmtAmount, fmtMoney, fmtNum, fmtPct, gasArt, indexDigits, intlLocale, isEnergy, isMetricVolume, flowRun, isOutside, leakThreshold, listMeters, meterType, nightCheck, usualCheck, normUnit, num, parseTime, periodValues, sharedWS, startOfDay, startOfYear, statRows, svgIcon, t, umIsNight, umBannerArt, umScene, utilityMeters, valid, dailyOnly, IMPORTED, importedSiblings, importedStatistic, watchOutside, waterArt } from "./helpers.js";
 import { BASE_STYLE, DIALOG_STYLE, FULL_STYLE, MINI_STYLE, umMorph } from "./styles.js";
 
 export let _umUid = 0;
@@ -171,6 +171,7 @@ export class UtilityMeterCard extends HTMLElement {
       }
       if (cut || out) t.classList.replace("below", "dotonly");
     }
+    fitScene(this.shadowRoot, ".htext :is(.name, .sub, .chip)", 0.5);
   }
 
   disconnectedCallback() {
@@ -754,11 +755,13 @@ export class UtilityMeterCard extends HTMLElement {
     // pill on the title row in the round icon's colour.
     const zoom = this._zoomButton();
     const pill = chip.replace(`chip clickable ${m.status.cls}"`, `chip clickable ${this._iconState(m)}"`);
-    const cls = `banner t-${m.type}${zoom ? " has-zoom" : ""}${umIsNight(this._hass, c, this) ? " night" : ""}${m.active ? " active" : ""}${m.leak ? " leak" : ""}`;
+    const night = umIsNight(this._hass, c, this);
+    const place = this._place(m);
+    const cls = `banner p-${place}${zoom ? " has-zoom" : ""}${night ? " night" : ""}${m.active ? " active" : ""}${m.leak ? " leak" : ""}`;
     return `
       <div class="${cls}">
-        <div class="um-scene">${umScene(m.type, umIsNight(this._hass, c, this), !!zoom)}${this._picture(m, true)}</div>
-        <div class="ground g-${UM_GROUND[m.type]}"></div>
+        <div class="um-scene">${umScene(place, night)}${this._picture(m, true)}</div>
+        <div class="ground g-${UM_GROUND[place]}"></div>
         <div class="htext">${icon}<div class="titles"><div class="tstack"><div class="trow">${name}${pill}</div>${sub ? `<div class="sub" title="${esc(sub)}">${esc(sub)}</div>` : ""}</div></div></div>
         ${zoom}
       </div>`;
@@ -823,28 +826,26 @@ export class UtilityMeterCard extends HTMLElement {
     const uid = this._uid;
     if (m.type === "water") return waterArt(this._indexValue(m), uid);
     if (m.type === "gas") return gasArt(this._indexValue(m), uid);
-    const power = m.flow?.v != null ? fmtNum(Math.round(Math.abs(m.flow.v)), this._locale(), 0) : "———";
-    return electricArt(this._indexValue(m), this._pictureStyle(m), power, uid);
+    return electricArt(this._indexValue(m), this._pictureStyle(m), this._power(m), uid);
   }
 
-  // The meter picture: in the body (classic header), or big at the right of the illustrated header (`banner`),
-  // cropped to the drawing so that it stands on the ground strip.
+  _power(m) {
+    return m.flow?.v != null ? fmtNum(Math.round(Math.abs(m.flow.v)), this._locale(), 0) : "———";
+  }
+
+  // Where the meter of the illustrated header is drawn: water and gas have one place, electricity one per picture style.
+  _place(m) {
+    return m.type === "electricity" ? this._pictureStyle(m) : m.type;
+  }
+
+  // The meter picture: in the body (classic header), or big in the scene of the illustrated header (`banner`).
   _picture(m, banner = false) {
     if (this._config.show_picture === false) return "";
     const high = m.type === "electricity" && m.high ? " high" : "";
     const cls = `${m.active ? " active" : ""}${m.leak ? " leak" : ""}${high}`;
     const label = m.status.hidden ? this._t(`meter_${m.type}`) : `${this._t(`meter_${m.type}`)} · ${this._t(m.status.key)}`;
-    let art = this._art(m);
-    let style = "";
-    if (banner) {
-      const view = UM_ART_VIEW[m.type === "electricity" ? this._pictureStyle(m) : m.type];
-      const [, , w, h] = view.split(" ").map(Number);
-      art = art.replace('viewBox="0 0 80 88"', `viewBox="${view}"`);
-      // Explicit width (90 % of the 5 : 2 scene's height, at the drawing's ratio): WebKit would size the absolute box
-      // from its SVG's default 300 px width otherwise.
-      style = ` style="aspect-ratio: ${w} / ${h}; width: ${+((36 * w) / h).toFixed(2)}%"`;
-    }
-    return `<div class="picture clickable${cls}" role="button" tabindex="0" aria-label="${esc(label)}" data-entity="${esc(m.id)}"${style}>${art}</div>`;
+    const art = banner ? umBannerArt(this._place(m), umIsNight(this._hass, this._config, this), this._indexValue(m), this._power(m)) : { svg: this._art(m) };
+    return `<div class="picture clickable${cls}" role="button" tabindex="0" aria-label="${esc(label)}" data-entity="${esc(m.id)}"${art.style ? ` style="${art.style}"` : ""}>${art.svg}</div>`;
   }
 
   _hero(m) {
