@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.8.0 - 2026-12-22
+
+### Features
+- The illustrated header is redrawn, day and night, with a place for each meter: water in its pit in the garden, gas on the house front, the digital electricity meter beside the breaker panel, the disc meter on its board in the cellar, the sub-meter on its rail with its clamp around the cable.
+- The meters show their figures and move as before: the star wheel, the last digit, the flame, the disc, the power bar and the current while something flows; a leak spills into the soil with a warning sign, and an electricity meter above the daily limit turns red.
+- The picture fades in right of the text, whatever the length of the title and the width of the card.
+
 ## 1.7.1 - 2026-12-20
 
 ### Fixes
