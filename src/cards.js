@@ -1,8 +1,10 @@
 // ---------------------------------------------------------------------------
 // Cards
 // ---------------------------------------------------------------------------
+import { METERS, meterScene } from "./scene-meter.js";
+import { bannerScene, fitScene, markAt } from "./scene-banner.js";
 import { DEFAULT_COLLAPSED, DEFAULT_LEAK, DEFAULT_WATCH, HOUR, ICONS, MIN_REFETCH_MS, PERIODS, REFETCH_MS, TYPES } from "./core.js";
-import { ART_STYLE, BANNER_STYLE, ENERGY_KWH, UM_GROUND, VOLUME_L, addDays, atMinutes, billingDay, chartSlots, compareMeters, convert, costRows, intervalCost, electricArt, esc, fitScene, firstWeekday, fmtAmount, fmtMoney, fmtNum, fmtPct, gasArt, indexDigits, intlLocale, isEnergy, isMetricVolume, flowRun, isOutside, leakThreshold, listMeters, meterType, nightCheck, usualCheck, normTiers, normUnit, num, parseTime, periodStart, periodValues, sharedWS, startOfDay, startOfYear, statRows, svgIcon, t, tierCost, tierPriceAt, umIsNight, umBannerArt, umScene, utilityMeters, valid, dailyOnly, IMPORTED, importedSiblings, importedStatistic, watchOutside, waterArt } from "./helpers.js";
+import { ART_STYLE, BANNER_STYLE, ENERGY_KWH, VOLUME_L, addDays, atMinutes, chartSlots, compareMeters, convert, digitsOf, electricArt, esc, firstWeekday, fmtAmount, fmtMoney, fmtNum, fmtPct, gasArt, indexDigits, intlLocale, isEnergy, isMetricVolume, flowRun, isOutside, leakThreshold, listMeters, meterType, nightCheck, usualCheck, normUnit, num, parseTime, periodValues, sharedWS, startOfDay, startOfYear, statRows, svgIcon, t, umIsNight, utilityMeters, valid, dailyOnly, IMPORTED, importedSiblings, importedStatistic, watchOutside, waterArt, billingDay, costRows, intervalCost, normTiers, periodStart, tierCost, tierPriceAt } from "./helpers.js";
 import { BASE_STYLE, DIALOG_STYLE, FULL_STYLE, MINI_STYLE, umMorph } from "./styles.js";
 
 export let _umUid = 0;
@@ -163,7 +165,7 @@ export class UtilityMeterCard extends HTMLElement {
       let out = false;
       if (banner) {
         const b = banner.getBoundingClientRect();
-        const floor = b.bottom - (banner.querySelector(".ground")?.getBoundingClientRect().height ?? 10) + 0.5;
+        const floor = b.bottom - 10 + 0.5;
         out = [...t.querySelectorAll(".name, .sub, .chip")].some((e) => {
           const r = e.getBoundingClientRect();
           return r.height && (r.bottom > floor || r.top < b.top - 0.5 || r.right > b.right + 0.5);
@@ -171,7 +173,7 @@ export class UtilityMeterCard extends HTMLElement {
       }
       if (cut || out) t.classList.replace("below", "dotonly");
     }
-    fitScene(this.shadowRoot, ".htext :is(.name, .sub, .chip)", 0.5);
+    fitScene(this.shadowRoot, ".htext :is(.name, .sub, .chip)", 0.45);
   }
 
   disconnectedCallback() {
@@ -801,10 +803,12 @@ export class UtilityMeterCard extends HTMLElement {
     const night = umIsNight(this._hass, c, this);
     const place = this._place(m);
     const cls = `banner p-${place}${zoom ? " has-zoom" : ""}${night ? " night" : ""}${m.active ? " active" : ""}${m.leak ? " leak" : ""}`;
+    const meter = c.show_picture !== false;
+    const digits = digitsOf(this._indexValue(m), place === "water" || place === "disc" ? 5 : 6);
+    const look = { kind: place, active: !!m.active, alert: !!(m.leak || m.high), digits, power: this._power(m), shift: zoom ? 0 : 34, meter };
     return `
       <div class="${cls}">
-        <div class="um-scene">${umScene(place, night)}${this._picture(m, true)}</div>
-        <div class="ground g-${UM_GROUND[place]}"></div>
+        ${bannerScene({ wall: place, night, state: look, draw: (k) => meterScene(k, look), marks: this._picture(m, look) })}
         <div class="htext">${icon}<div class="titles"><div class="tstack"><div class="trow">${name}${pill}</div>${sub ? `<div class="sub" title="${esc(sub)}">${esc(sub)}</div>` : ""}</div></div></div>
         ${zoom}
       </div>`;
@@ -881,14 +885,19 @@ export class UtilityMeterCard extends HTMLElement {
     return m.type === "electricity" ? this._pictureStyle(m) : m.type;
   }
 
-  // The meter picture: in the body (classic header), or big in the scene of the illustrated header (`banner`).
-  _picture(m, banner = false) {
+  // The meter picture in the body (classic header), or the button over the meter of the illustrated header (`look`: what
+  // is drawn there).
+  _picture(m, look = null) {
     if (this._config.show_picture === false) return "";
     const high = m.type === "electricity" && m.high ? " high" : "";
     const cls = `${m.active ? " active" : ""}${m.leak ? " leak" : ""}${high}`;
     const label = m.status.hidden ? this._t(`meter_${m.type}`) : `${this._t(`meter_${m.type}`)} · ${this._t(m.status.key)}`;
-    const art = banner ? umBannerArt(this._place(m), umIsNight(this._hass, this._config, this), this._indexValue(m), this._power(m)) : { svg: this._art(m) };
-    return `<div class="picture clickable${cls}" role="button" tabindex="0" aria-label="${esc(label)}" data-entity="${esc(m.id)}"${art.style ? ` style="${art.style}"` : ""}>${art.svg}</div>`;
+    let style = "";
+    if (look) {
+      const [x, y, w, h] = METERS[look.kind].frame;
+      style = ` style="${markAt(x + w / 2 + look.shift, y + h / 2)};width:${w}px;height:${h}px"`;
+    }
+    return `<div class="picture clickable${cls}" role="button" tabindex="0" aria-label="${esc(label)}" data-entity="${esc(m.id)}"${style}>${look ? "" : this._art(m)}</div>`;
   }
 
   _hero(m) {

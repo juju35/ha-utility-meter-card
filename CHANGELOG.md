@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.9.0 - 2026-12-24
+## 1.10.0 - 2026-12-25
 
 ### Features
 - Cost by price tiers: `price_tiers` (YAML) or the `tiers` attribute of a sensor (`price_tiers_entity`) price each unit at the tier the month's consumption has reached, for a scale that rises with use (Japan's 従量電灯B, a water scale). The month starts on `billing_day` (1 to 28); a day, a week, a month, a year and every bar of the chart are priced from the statistics, and the bars add up to the period. Without these options nothing changes.
@@ -9,6 +9,18 @@
 
 ### Fixes
 - Amounts follow the decimals of their currency: a cost in yen no longer shows cents (`¥12`, not `¥12.26`).
+
+## 1.9.0 - 2026-12-24
+
+### Features
+
+- The header puts the meter first: nearly the height of the banner, its index readable at a glance, on its pipe or its wire,
+  in front of a quiet place. It was a small one in a pit, on a wall or beside a breaker panel.
+- A leak or a load above the limit turns the whole meter red, with a warning sign on the water, gas and disc ones.
+
+### Fixes
+
+- The picture fades where the text begins, so that a long title or status stays readable over it.
 
 ## 1.8.0 - 2026-12-22
 
