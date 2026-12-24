@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.11.0 - 2026-12-24
+
+### Features
+
+- The electricity meters (`digital`, `disc` and `submeter`) stand in the garage in the illustrated header, the same as in the other ha-* cards. They were in the entrance, the laundry room and a garage of their own. Water and gas do not change.
+
 ## 1.10.0 - 2026-12-25
 
 ### Features

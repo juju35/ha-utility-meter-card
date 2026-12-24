@@ -757,9 +757,9 @@ export const BANNER_STYLE = `
                   background: linear-gradient(90deg, #1b2f52 0%, #15284a 36%, #0f1f3d 72%, #0a1830 100%); }
   .banner.p-water { background: #e3eef8; } .banner.night.p-water { background: #1a2738; }
   .banner.p-gas { background: #fbdcae; } .banner.night.p-gas { background: #3a3027; }
-  .banner.p-digital { background: #e6efe8; } .banner.night.p-digital { background: #232d2b; }
+  .banner.p-digital { background: #e6ecfa; } .banner.night.p-digital { background: #1e2538; }
   .banner.p-disc { background: #e6ecfa; } .banner.night.p-disc { background: #1e2538; }
-  .banner.p-submeter { background: #ece6fb; } .banner.night.p-submeter { background: #262040; }
+  .banner.p-submeter { background: #e6ecfa; } .banner.night.p-submeter { background: #1e2538; }
   .banner { --um-sw: 150px; } .banner.has-zoom { --um-sw: 172px; }${SCENE_STYLES}
   /* What a tap on the meter opens: a clear button over it. */
   .banner .marks .picture { width: auto; height: auto; max-width: none; pointer-events: auto; border-radius: 10px; }
