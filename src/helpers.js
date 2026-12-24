@@ -106,11 +106,12 @@ export const PCT_FMT = {};
 export const fmtPct = (v, locale) =>
   (PCT_FMT[locale] ??= new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 0, signDisplay: "exceptZero" })).format(v);
 
+// With the currency's own decimals: two for the euro, none for the yen.
 export const MONEY_FMT = {};
 export const fmtMoney = (v, currency, locale) => {
   if (v === null || v === undefined || !Number.isFinite(v)) return "—";
   try {
-    return (MONEY_FMT[`${locale}|${currency}`] ??= new Intl.NumberFormat(locale, { style: "currency", currency, maximumFractionDigits: 2, minimumFractionDigits: 2 })).format(v);
+    return (MONEY_FMT[`${locale}|${currency}`] ??= new Intl.NumberFormat(locale, { style: "currency", currency })).format(v);
   } catch (_err) {
     return `${fmtNum(v, locale, 2, 2)} ${currency}`;
   }
@@ -293,6 +294,85 @@ export const chartSlots = (stats, kind, now, fw) => {
     }
   }
   return slots;
+};
+
+// Price tiers: [{ up_to, price }] sorted by `up_to` (Infinity for the open one, the last), in the billed quantity (kWh, m³…).
+// `up_to_kwh` is read as `up_to`; an entry without a finite price of 0 or more, or with an `up_to` that is set but not
+// a number above 0, is left out. Nothing left: null.
+const tierNumber = (x) => (x === null || x === undefined || x === "" || typeof x === "boolean" ? Number.NaN : Number(x));
+export const normTiers = (list) => {
+  if (!Array.isArray(list)) return null;
+  const tiers = [];
+  for (const e of list) {
+    if (!e || typeof e !== "object") continue;
+    const price = tierNumber(e.price);
+    const raw = e.up_to ?? e.up_to_kwh;
+    const upTo = raw === null || raw === undefined || raw === "" ? Number.POSITIVE_INFINITY : tierNumber(raw);
+    if (Number.isFinite(price) && price >= 0 && upTo > 0 && !Number.isNaN(upTo)) tiers.push({ up_to: upTo, price });
+  }
+  tiers.sort((a, b) => (a.up_to === b.up_to ? 0 : a.up_to < b.up_to ? -1 : 1));
+  // Past the first open tier nothing is reached.
+  const open = tiers.findIndex((x) => x.up_to === Number.POSITIVE_INFINITY);
+  if (open >= 0) tiers.length = open + 1;
+  return tiers.length ? tiers : null;
+};
+
+// Cost of the quantity from the monthly total `from` up to `to`; the last tier goes on past its limit.
+export const tierCost = (tiers, from, to) => {
+  let cost = 0;
+  let low = 0;
+  tiers.forEach((x, i) => {
+    const high = i === tiers.length - 1 ? Number.POSITIVE_INFINITY : x.up_to;
+    const span = Math.min(to, high) - Math.max(from, low);
+    if (span > 0) cost += span * x.price;
+    low = high;
+  });
+  return cost;
+};
+
+// Price of the next unit once `at` has been used this month.
+export const tierPriceAt = (tiers, at) => tiers.find((x, i) => at < x.up_to || i === tiers.length - 1).price;
+
+// Billing day of the month: 1 to 28 (1 when missing or invalid).
+export const billingDay = (x) => {
+  const d = Math.trunc(tierNumber(x));
+  return d >= 1 && d <= 28 ? d : 1;
+};
+// Start (local time) of the billing month holding `ms`.
+export const billingStart = (ms, day = 1) => {
+  const d = new Date(ms);
+  return new Date(d.getFullYear(), d.getMonth() - (d.getDate() < day ? 1 : 0), day).getTime();
+};
+
+// The rows the cost walks through: the days before today, then today's hours (or its daily row), as todayOf does.
+export const costRows = (stats, now) => {
+  const day = startOfDay(now);
+  return [...stats.daily.filter((r) => r.s < day), ...(stats.hourly.length ? stats.hourly : stats.daily).filter((r) => r.s >= day)];
+};
+
+// Cost of the rows starting in [from, to), sorted: the monthly total starts from zero at each billing start and is
+// first carried from the one before `from` up to it. `scale` turns a row's value into the billed quantity. A negative
+// change counts for nothing. Returns the cost, the quantity of the interval and the monthly total at its end.
+export const intervalCost = (rows, tiers, from, to, day, scale = 1) => {
+  let cycle = billingStart(from, day);
+  let total = 0;
+  let cost = 0;
+  let used = 0;
+  for (const r of rows) {
+    if (r.s < cycle || r.s >= to) continue;
+    const q = Math.max(0, r.v * scale);
+    if (r.s >= from) {
+      const start = billingStart(r.s, day);
+      if (start > cycle) {
+        cycle = start;
+        total = 0;
+      }
+      cost += tierCost(tiers, total, total + q);
+      used += q;
+    }
+    total += q;
+  }
+  return { cost, used, total };
 };
 
 // Night window that ended last: [start, end) in ms, crossing midnight when it starts after it ends (23:00 → 05:00).

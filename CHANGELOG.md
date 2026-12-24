@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.10.0 - 2026-12-25
+
+### Features
+- Cost by price tiers: `price_tiers` (YAML) or the `tiers` attribute of a sensor (`price_tiers_entity`) price each unit at the tier the month's consumption has reached, for a scale that rises with use (Japan's 従量電灯B, a water scale). The month starts on `billing_day` (1 to 28); a day, a week, a month, a year and every bar of the chart are priced from the statistics, and the bars add up to the period. Without these options nothing changes.
+- `household_usage` (or `household_usage_entity`): for a meter that only measures a socket or an appliance, everything it counts is priced at the average price of the whole home, so that the sub-meters add up to the bill.
+- The editor gets the tiers sensor, the billing day and the home's usage, with a help text, in all languages.
+
+### Fixes
+- Amounts follow the decimals of their currency: a cost in yen no longer shows cents (`¥12`, not `¥12.26`).
+
 ## 1.9.0 - 2026-12-24
 
 ### Features
