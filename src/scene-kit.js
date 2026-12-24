@@ -119,11 +119,11 @@ export const facadeSvg = (k, win = true, x = 218) => {
 export const WALLS = {
   water: ["#e3eef8", "#1a2738", "#9a6a42", "#4d3524"],
   gas: ["#fbdcae", "#3a3027", "#98a1ab", "#4b535e"],
-  digital: ["#e6efe8", "#232d2b", "#b4bec8", "#46505c"],
-  disc: ["#e6ecfa", "#1e2538", "#c99a68", "#5b4130"],
-  submeter: ["#ece6fb", "#262040", "#c08a5b", "#59402c"],
+  digital: ["#e6ecfa", "#1e2538", "#98a1ab", "#4b535e"],
+  disc: ["#e6ecfa", "#1e2538", "#98a1ab", "#4b535e"],
+  submeter: ["#e6ecfa", "#1e2538", "#98a1ab", "#4b535e"],
 };
-const WALL_COVERS = { hall: "stripes", lilac: "stripes", front: "boards" };
+const WALL_COVERS = { front: "boards" };
 
 // The wall (or the sky) of any width: the scene stands on its right edge (x 456), its textures repeat to the left.
 export const wallSvg = (k, key) => {
@@ -140,9 +140,6 @@ export const wallSvg = (k, key) => {
   }
   o += fadeSvg("M-1200 0H456V80H-1200Z", k("#6b5a48", "#000000"), 0, k(0.1, 0.22));
   const v = WALL_COVERS[key];
-  if (v === "stripes") {
-    o += tiled(16, 80, rectSvg(4, 0, 8, 80, "#ffffff"), -1200, 0, 1656, 74, `opacity="${k(0.3, 0.028)}"`);
-  }
   if (v === "boards") {
     j = mixHex(w, k("#a9773a", "#000000"), k(0.26, 0.3));
     return o + tiled(240, 80, pathSvg("M0 8H240M0 16H240M0 24H240M0 32H240M0 40H240M0 48H240M0 56H240M0 64H240M0 72H240", "none", j, 1) + pathSvg("M0 9H240M0 17H240M0 25H240M0 33H240M0 41H240M0 49H240M0 57H240M0 65H240M0 73H240", "none", "#ffffff", 0.7, `opacity="${k(0.4, 0.05)}"`) + pathSvg("M6 8v8M62 32v8M214 16v8M38 56v8M200 48v8M120 64v8M150 16v8", "none", j, 1), -1200, 0, 1656, 80);
@@ -157,10 +154,7 @@ export const floorSvg = (k, key) => {
   const dk = mixHex(c, "#000000", 0.2);
   const hi = mixHex(c, "#ffffff", k(0.25, 0.12));
   const o = band(80, 10, c);
-  if (key === "hall") {
-    return o + tiled(24, 90, pathSvg("M12 80v10", "none", dk, 0.9), -1200, 80, 1656, 10) + band(80, 1.4, hi) + band(81.4, 0.8, dk);
-  }
-  if (key === "front") {
+  if (["front", "garage"].includes(key)) {
     return o + band(80, 3, hi) + band(83, 0.9, dk) + tiled(34, 90, pathSvg("M20 80v3", "none", dk, 0.8), -1200, 80, 1656, 3);
   }
   if (key === "earth") {

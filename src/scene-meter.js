@@ -65,7 +65,7 @@ export const METERS = {
   },
   digital: {
     frame: [286, 3, 88, 76],
-    place: (k) => decorSvg(k, "d_hall", -8, undefined, [338, 38, 88, 44]),
+    place: (k) => decorSvg(k, "garage"),
     color: () => "#8bc34a",
     draw: (k, { active, alert, digits }, color) => {
       const wire = k("#39424e", "#8a93a3");
@@ -84,7 +84,7 @@ export const METERS = {
   },
   disc: {
     frame: [280, 3, 100, 76],
-    place: (k) => decorSvg(k, "laundry", -10, undefined, [338, 38, 84, 44]),
+    place: (k) => decorSvg(k, "garage"),
     color: () => "#1e88e5",
     draw: (k, { active, alert, digits }, color) =>
       rectSvg(266, 0, 128, 80, k("#c99a68", "#6b4d35"), 2) + pathSvg([272, 387].map((x) => `M${x} 0q2 20 0 40t0 40`).join(""), "none", k("#a57a4e", "#533b28"), 1.2) +
@@ -98,7 +98,7 @@ export const METERS = {
   },
   submeter: {
     frame: [294, 4, 62, 62],
-    place: (k) => decorSvg(k, "garage", -6, k(0.6, 0.65), [338, 38, 84, 44]),
+    place: (k) => decorSvg(k, "garage"),
     color: () => "#8e6bd6",
     draw: (k, { active, alert, power }) =>
       rectSvg(214, 30, 204, 10, k("#aab4c1", "#66718c"), 1) + rectSvg(214, 31, 204, 1.4, "#ffffff", 0, 'opacity=".4"') +

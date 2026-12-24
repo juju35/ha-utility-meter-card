@@ -4,7 +4,7 @@
 import { WALLS, countIds, floorSvg, scenePalette, wallSvg } from "./scene-kit.js";
 
 // How the wall and the floor of each place are covered.
-const WALL_KINDS = { water: "earth", gas: "front", digital: "hall", disc: "ice", submeter: "lilac" };
+const WALL_KINDS = { water: "earth", gas: "front", digital: "garage", disc: "garage", submeter: "garage" };
 // A picture is drawn once for each state it is shown in: the cards are redrawn at every state change of the house.
 const drawn = new Map();
 const once = (layer, key, draw) => {
