@@ -571,7 +571,7 @@ test("Suez Water: zero configuration on its sensor, with its water price", async
   assert.equal(card._price(), 4.1);
   // No index sensor: the usage of yesterday is not shown as the index, nor on the drawn meter.
   assert.doesNotMatch(card.shadowRoot.innerHTML, /class="index clickable"/);
-  assert.match(card.shadowRoot.innerHTML, />-----<\/text>/);
+  assert.match(card.shadowRoot.innerHTML, />----<\/text>/);
   assert.ok(hass.calls.some((c) => c[0] === "ws" && c[1].statistic_ids?.[0] === "suez_water:123_water_consumption_statistics"));
 });
 

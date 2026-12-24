@@ -3,6 +3,10 @@
 import "./card-picker.js";
 import "./i18n/strings.js";
 import "./core.js";
+import "./scene-kit.js";
+import "./scene-furniture.js";
+import "./scene-meter.js";
+import "./scene-banner.js";
 import "./helpers.js";
 import "./styles.js";
 import "./cards.js";
