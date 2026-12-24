@@ -1,6 +1,7 @@
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
+import { SCENE_STYLES } from "./scene-banner.js";
 import { DEFAULT_LEAK, HOUR } from "./core.js";
 import { STRINGS } from "./i18n/strings.js";
 
@@ -639,125 +640,6 @@ export const ART_STYLE = `
   @keyframes um-eflow { to { stroke-dashoffset: -15; } }
 `;
 
-// ---------------------------------------------------------------------------
-// Illustrated header: a 230 × 80 picture (x 200 to 430; 90 for water, down into the soil) at the right of a 90 px banner,
-// over a 10 px ground strip edge to edge, fading in after the text, with the card's own meter drawn big in it. Each kind of
-// meter has its own place: water in its pit in the garden, on the pipe running to the house; gas on the house front;
-// electricity in the entrance beside the breaker panel (`digital`), on its wooden board in the cellar (`disc`) or on the
-// rail of the panel with its clamp around the cable (`submeter`).
-// `night`: the night version (the dark theme; `illustration_theme` forces one). No ids, so that two cards on a page never
-// share one.
-// ---------------------------------------------------------------------------
-
-export const umShade = (night) => (day, dark) => (night ? dark : day);
-export const umStars = (night) =>
-  night ? `<g fill="#fff" opacity=".8">${[[208, 26], [222, 8], [256, 26], [284, 32], [300, 8], [330, 20], [352, 8]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r=".7"/>`).join("")}</g>` : "";
-// The joints of a brick wall.
-export const umBricks = (x1, x2, color) =>
-  `<path d="${Array.from({ length: 10 }, (_, i) => `M${x1} ${i * 8}H${x2}${Array.from({ length: Math.ceil((x2 - x1) / 20) }, (_, c) => x1 + 6 + c * 20 + (i % 2) * 10).filter((x) => x < x2).map((x) => `M${x} ${i * 8}v8`).join("")}`).join("")}" stroke="${color}" stroke-width=".8" fill="none"/>`;
-
-// The place behind each meter.
-export const UM_SCENES = {
-  water: (night) => {
-    const k = umShade(night);
-    return `${umStars(night)}${night ? `<circle cx="238" cy="15" r="19.5" fill="${k("#ffdf70", "#dfe8ff")}" opacity="${k("0.26", "0.14")}"/><circle cx="238" cy="15" r="6.5" fill="#f1ecd2"/><g fill="#d6cfae" opacity=".8"><circle cx="236" cy="13.5" r="1.56"/><circle cx="240.2" cy="16.4" r="1.95"/><circle cx="237.4" cy="18.4" r="0.97"/></g>` : `<circle cx="238" cy="15" r="22.5" fill="${k("#ffdf70", "#dfe8ff")}" opacity="${k("0.26", "0.14")}"/><circle cx="238" cy="15" r="7.5" fill="#ffb400"/>`}<g transform="translate(272 14) scale(0.6)"><g fill="${k("#e7f0f9", "#485c7e")}"><circle cx="-17" cy="0" r="7.5"/><circle cx="-8" cy="-7" r="9.5"/><circle cx="5" cy="-10" r="12"/><circle cx="17" cy="-3" r="9"/><circle cx="25" cy="2" r="5.6"/><rect x="-25" y="-2" width="56" height="9.6" rx="4.8"/></g><path d="M-15 -6a9 9 0 0 1 9 -7M-1 -17a11 11 0 0 1 9 -2.4" stroke="#fff" stroke-width="1.6" stroke-linecap="round" fill="none" opacity="${k("1", "0.22")}"/><path d="M-7 3a7 7 0 0 1 9 -5M9 4a8 8 0 0 1 9 -6" stroke="${k("#b7cfe6", "#2c3c5b")}" stroke-width="1.5" stroke-linecap="round" fill="none" opacity=".75"/></g><path d="M200 38Q240 34 270 36T430 32V60H200Z" fill="${k("#b9e0a4", "#24524a")}"/><g transform="translate(222 46) scale(0.8)"><ellipse cx="0" cy="0" rx="13" ry="2" fill="#0b2239" opacity=".2"/><path d="M-1.8 0L-1.2 -17H1.2L1.8 0Z" fill="${k("#6e4027", "#4a3020")}"/><g fill="${k("#8cbf34", "#305b3d")}"><circle cx="-8" cy="-22" r="8"/><circle cx="8" cy="-21" r="8.5"/><circle cx="-4" cy="-31" r="9"/><circle cx="6" cy="-32" r="8"/><circle cx="0" cy="-24" r="9"/></g><path d="M0 -14V-28M0 -20L-5 -25M0 -22L5 -27" stroke="${k("#6e4027", "#4a3020")}" stroke-width="1.3" stroke-linecap="round"/><g fill="none" stroke="${k("#d3ea7a", "#5c8f60")}" stroke-width="1.2" stroke-linecap="round" opacity=".8"><path d="M-10 -34a7 7 0 0 1 5 -4.5M3 -38a6 6 0 0 1 6 0M-14 -25a6 6 0 0 1 2 -3"/></g></g><rect x="374" y="14" width="56" height="32" fill="${k("#f8e7c9", "#5d5545")}"/><path d="M366 17L402 -6L438 17Z" fill="${k("#4f8fb5", "#2f526b")}"/><rect x="382" y="24" width="12" height="12" fill="${k("#bfe2f7", "#ffd86b")}" rx="0.6" stroke="#fff" stroke-width="1.6"/><path d="M388 24V36M382 30H394" stroke="#fff" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/><rect x="404" y="24" width="11" height="22" fill="${k("#d9574a", "#8a3a30")}" rx="1"/>
-      <rect x="200" y="44" width="230" height="5" fill="${k("#6fbf4b", "#2a5f3d")}"/><rect x="200" y="49" width="230" height="41" fill="${k("#a9784c", "#4a3524")}"/><rect x="200" y="70" width="230" height="20" fill="${k("#8f623c", "#3a2a1d")}"/>
-      <ellipse cx="212" cy="60" rx="5" ry="2.6" fill="${k("#c39d78", "#5f4732")}"/><ellipse cx="236" cy="76" rx="5" ry="2.6" fill="${k("#c39d78", "#5f4732")}"/><ellipse cx="262" cy="62" rx="5" ry="2.6" fill="${k("#c39d78", "#5f4732")}"/><ellipse cx="300" cy="84" rx="5" ry="2.6" fill="${k("#c39d78", "#5f4732")}"/><ellipse cx="372" cy="58" rx="5" ry="2.6" fill="${k("#c39d78", "#5f4732")}"/><ellipse cx="404" cy="78" rx="5" ry="2.6" fill="${k("#c39d78", "#5f4732")}"/><ellipse cx="424" cy="62" rx="5" ry="2.6" fill="${k("#c39d78", "#5f4732")}"/><ellipse cx="250" cy="85" rx="5" ry="2.6" fill="${k("#c39d78", "#5f4732")}"/>
-      <path d="M190 74H410V44" stroke="${k("#2f7fd8", "#3f8fe8")}" stroke-width="6.5" fill="none" stroke-linejoin="round"/>
-      <path class="um-flow" d="M200 73.500H409V46" stroke="${k("#bfe0ff", "#cfe5ff")}" stroke-width="1.6" fill="none" stroke-linejoin="round"/><g transform="translate(-48 0)"><path d="M354 46V34h-7v4" stroke="#8b98a8" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="354" cy="32" r="2" fill="#e5383b"/><path d="M347 40q2.5 3.5 0 4.6q-2.5 -1.1 0 -4.6" fill="#4aa8f0"/><rect x="340" y="42" width="13" height="6" fill="#8fa3b8" rx="1"/></g>
-      <g class="um-leak"><ellipse class="um-puddle" cx="394" cy="87" rx="24" ry="3" fill="#6bbdf5"/><path d="M382 70l6 -3l-2 6l5 1l-9 5Z" fill="#dff2ff"/><g transform="translate(388 78)"><path class="um-drop" d="M0 -4q4.5 5.5 0 8q-4.5 -2.5 0 -8" fill="#3fa7ff"/></g><g transform="translate(394 83) scale(0.85)"><path class="um-drop" d="M0 -4q4.5 5.5 0 8q-4.5 -2.5 0 -8" fill="#3fa7ff"/></g><g transform="translate(383 84) scale(0.7)"><path class="um-drop" d="M0 -4q4.5 5.5 0 8q-4.5 -2.5 0 -8" fill="#3fa7ff"/></g><g transform="translate(406 60) scale(0.95)"><path d="M0 -8l9 15h-18Z" fill="#e5383b" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/><path d="M0 -2.5v4.5M0 4.7v.1" stroke="#fff" stroke-width="1.9" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g></g>`;
-  },
-  gas: (night) => {
-    const k = umShade(night);
-    return `${umStars(night)}${night ? `<circle cx="238" cy="16" r="19.5" fill="${k("#ffdf70", "#dfe8ff")}" opacity="${k("0.26", "0.14")}"/><circle cx="238" cy="16" r="6.5" fill="#f1ecd2"/><g fill="#d6cfae" opacity=".8"><circle cx="236" cy="14.5" r="1.56"/><circle cx="240.2" cy="17.4" r="1.95"/><circle cx="237.4" cy="19.4" r="0.97"/></g>` : `<circle cx="238" cy="16" r="22.5" fill="${k("#ffdf70", "#dfe8ff")}" opacity="${k("0.26", "0.14")}"/><circle cx="238" cy="16" r="7.5" fill="#ffb400"/>`}<g transform="translate(262 22) scale(0.6)"><g fill="${k("#e7f0f9", "#485c7e")}"><circle cx="-17" cy="0" r="7.5"/><circle cx="-8" cy="-7" r="9.5"/><circle cx="5" cy="-10" r="12"/><circle cx="17" cy="-3" r="9"/><circle cx="25" cy="2" r="5.6"/><rect x="-25" y="-2" width="56" height="9.6" rx="4.8"/></g><path d="M-15 -6a9 9 0 0 1 9 -7M-1 -17a11 11 0 0 1 9 -2.4" stroke="#fff" stroke-width="1.6" stroke-linecap="round" fill="none" opacity="${k("1", "0.22")}"/><path d="M-7 3a7 7 0 0 1 9 -5M9 4a8 8 0 0 1 9 -6" stroke="${k("#b7cfe6", "#2c3c5b")}" stroke-width="1.5" stroke-linecap="round" fill="none" opacity=".75"/></g><path d="M200 66Q240 64 268 56T372 58V80H200Z" fill="${k("#b2daa4", "#214250")}"/><path d="M200 76T330 70V80H200Z" fill="${k("#85c366", "#1e4536")}"/><rect x="284" y="0" width="146" height="80" fill="${k("#f8e3c4", "#584f3f")}"/>${umBricks(284, 430, k("#e3c193", "#463e30"))}
-      <g transform="translate(262 80) scale(1.15)" fill="${k("#73b22f", "#2b5539")}"><circle cx="-6" cy="-3.5" r="4.5"/><circle cx="0" cy="-6" r="5.5"/><circle cx="6.5" cy="-4" r="5"/><rect x="-10.5" y="-4" width="22" height="4" rx="2"/></g><path d="M240 81v-4" stroke="${k("#4d9438", "#3d7a55")}" stroke-width=".8"/><circle cx="240" cy="76.4" r="1.5" fill="#ff6f91" opacity="${k("1", "0.6")}"/><circle cx="240" cy="76.4" r=".55" fill="#fff3b0"/><path d="M247 81v-4" stroke="${k("#4d9438", "#3d7a55")}" stroke-width=".8"/><circle cx="247" cy="76.4" r="1.5" fill="#ffd166" opacity="${k("1", "0.6")}"/><circle cx="247" cy="76.4" r=".55" fill="#fff3b0"/><rect x="292" y="12" width="28" height="28" fill="${k("#bfe2f7", "#ffd86b")}" rx="0.6" stroke="#fff" stroke-width="1.6"/><path d="M306 12V40M292 26H320" stroke="#fff" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/><rect x="288" y="42" width="36" height="4" fill="${k("#b98250", "#5b4130")}" rx="1"/><circle cx="297" cy="39" r="3.2" fill="#ff6f91"/><circle cx="306" cy="39" r="3.2" fill="#ffc531"/><circle cx="315" cy="39" r="3.2" fill="#ff8a5c"/><path d="M350 62V80M388 62V80" stroke="#f0c62e" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M349 62V80M387 62V80" stroke="#fff3b0" stroke-width="1.3" fill="none" stroke-linecap="round" stroke-linejoin="round"/><rect x="412" y="40" width="12" height="26" fill="${k("#d9443a", "#8a3a30")}" rx="1"/><text x="418" y="57" text-anchor="middle" font-size="8" font-weight="700" fill="#fff">G</text>
-      <path class="um-flow" d="M350 80V64M388 80V64" stroke="#fff" stroke-width="2" fill="none"/>`;
-  },
-  digital: (night) => {
-    const k = umShade(night);
-    // The breaker panel: three rows of five breakers, three of them off.
-    const breaker = (i) => {
-      const x = Math.round((300.5 + (i % 5) * 7.3) * 10) / 10;
-      const y = 14 + Math.floor(i / 5) * 18;
-      return `<rect x="${x}" y="${y}" width="6" height="13" rx=".8" fill="#fff" stroke="#b9c5d1" stroke-width=".5"/><rect x="${(x + 1.8).toFixed(1)}" y="${y + 2}" width="2.5" height="5" rx=".5" fill="${i % 6 ? "#1c9bea" : "#8b98a8"}"/>`;
-    };
-    return `<rect x="226" y="12" width="54" height="5" fill="${k("#a87447", "#6b4d35")}" rx="1"/><path d="M234 17v5q0 2 2 2" stroke="#59636f" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M247 17v5q0 2 2 2" stroke="#59636f" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M260 17v5q0 2 2 2" stroke="#59636f" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M273 17v5q0 2 2 2" stroke="#59636f" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M230 22q6 -4 12 0l4 34h-20Z" fill="#3f7fd0"/><path d="M258 22q6 -4 11 0l3 30h-17Z" fill="#e8892c"/><rect x="230" y="66" width="46" height="4" fill="${k("#c99a68", "#7a5a40")}" rx="1"/><path d="M235 70v10M271 70v10" stroke="${k("#a57a4e", "#5b4130")}" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/><rect x="294" y="6" width="48" height="68" fill="${k("#fff", "#8b98a8")}" rx="2" stroke="#c3ccd6"/><rect x="298" y="10" width="40" height="60" fill="${k("#eef2f5", "#59636f")}" rx="1"/>${Array.from({ length: 15 }, (_, i) => breaker(i)).join("")}<path d="M342 40H356" stroke="${k("#8b98a8", "#aeb8c4")}" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path class="um-flow" d="M342 40H358" stroke="#ffb400" stroke-width="1.6" fill="none"/>`;
-  },
-  disc: (night) => {
-    const k = umShade(night);
-    return `<rect x="228" y="20" width="50" height="4" fill="${k("#a87447", "#6b4d35")}" rx="1"/><rect x="232" y="8" width="8" height="12" fill="#e2574c" rx="2" opacity=".9"/><rect x="232" y="6" width="8" height="3" fill="#59636f" rx="0.8"/><rect x="243" y="8" width="8" height="12" fill="#f2b03d" rx="2" opacity=".9"/><rect x="243" y="6" width="8" height="3" fill="#59636f" rx="0.8"/><rect x="254" y="8" width="8" height="12" fill="#6bb04f" rx="2" opacity=".9"/><rect x="254" y="6" width="8" height="3" fill="#59636f" rx="0.8"/><rect x="265" y="8" width="8" height="12" fill="#e08a3c" rx="2" opacity=".9"/><rect x="265" y="6" width="8" height="3" fill="#59636f" rx="0.8"/><path d="M236 80V52h32v28Z" fill="${k("#c99a68", "#7a5a40")}"/><path d="M236 61h32M236 70h32M252 52v28" stroke="${k("#a57a4e", "#5b4130")}" stroke-width="1.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><g transform="translate(14 0)"><rect x="304" y="0" width="104" height="80" fill="${k("#a87447", "#5b4130")}" rx="1"/><rect x="308" y="4" width="96" height="72" fill="${k("#c08a58", "#6b4d35")}" rx="1"/></g>`;
-  },
-  submeter: (night) => {
-    const k = umShade(night);
-    return `<rect x="224" y="4" width="206" height="72" fill="${k("#fff", "#98a4b3")}" rx="3" stroke="#c3ccd6"/><rect x="229" y="8" width="196" height="64" fill="${k("#f2f5f8", "#4a5563")}" rx="2"/><rect x="229" y="30" width="196" height="8" fill="${k("#c3ccd6", "#7b8797")}"/><path d="M229 32.5H425" stroke="#fff" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity=".7"/><rect x="234" y="16" width="12" height="36" fill="${k("#fff", "#aeb8c6")}" rx="1.5" stroke="#aab7c3" stroke-width=".7"/><rect x="237.5" y="24" width="5" height="10" fill="#1c9bea" rx="1"/><circle cx="240" cy="46" r="1.5" fill="#8b98a8"/><rect x="247" y="16" width="12" height="36" fill="${k("#fff", "#aeb8c6")}" rx="1.5" stroke="#aab7c3" stroke-width=".7"/><rect x="250.5" y="24" width="5" height="10" fill="#1c9bea" rx="1"/><circle cx="253" cy="46" r="1.5" fill="#8b98a8"/><rect x="260" y="16" width="12" height="36" fill="${k("#fff", "#aeb8c6")}" rx="1.5" stroke="#aab7c3" stroke-width=".7"/><rect x="263.5" y="24" width="5" height="10" fill="#1c9bea" rx="1"/><circle cx="266" cy="46" r="1.5" fill="#8b98a8"/><rect x="273" y="16" width="12" height="36" fill="${k("#fff", "#aeb8c6")}" rx="1.5" stroke="#aab7c3" stroke-width=".7"/><rect x="276.5" y="24" width="5" height="10" fill="#8b98a8" rx="1"/><circle cx="279" cy="46" r="1.5" fill="#8b98a8"/><rect x="286" y="16" width="12" height="36" fill="${k("#fff", "#aeb8c6")}" rx="1.5" stroke="#aab7c3" stroke-width=".7"/><rect x="289.5" y="24" width="5" height="10" fill="#1c9bea" rx="1"/><circle cx="292" cy="46" r="1.5" fill="#8b98a8"/>`;
-  },
-};
-export const UM_GROUND = { water: "soil", gas: "lawn", digital: "wood", disc: "concrete", submeter: "steel" };
-
-// The meter of the banner: its frame in the picture ([x, y, width, height], the part that answers a click) and its drawing,
-// with the classes the animations use. Same figures as the classic header's meter: the index, or the power.
-export const umDigits = (text, x, step, y, size, fill = () => "#fff") =>
-  [...text].map((c, i) => `<text x="${Math.round((x + i * step) * 10) / 10}" y="${y}" text-anchor="middle" font-size="${size}" font-weight="700" fill="${fill(i)}">${esc(c)}</text>`).join("");
-export const UM_BANNER_ARTS = {
-  water: {
-    frame: [322, 43, 66, 44],
-    draw: (k, index) => `<g transform="translate(40 0)"><rect x="286" y="46" width="58" height="40" fill="${k("#d5dbe1", "#6b7480")}" rx="1"/><rect x="290" y="50" width="50" height="33" fill="${k("#5b4634", "#1f1711")}"/><rect x="282" y="43" width="66" height="5" fill="#59636f" rx="1.5"/><rect x="290" y="71" width="50" height="6" fill="#2f7fd8"/><rect x="296" y="48.5" width="38" height="36" fill="#c49a32" rx="18"/><circle cx="315" cy="66.5" r="15" fill="#fff" stroke="#8a6210" stroke-width="1.2"/><rect x="303" y="58" width="24" height="9" fill="#24303d" rx="1"/><text x="315" y="65" text-anchor="middle" font-size="7.2" font-weight="700" fill="#fff">${esc(digitsOf(index, 5))}</text><path class="um-star" d="M315 69.500l1.4 3.4l3.4 1.4l-3.4 1.4l-1.4 3.4l-1.4 -3.4l-3.4 -1.4l3.4 -1.4Z" fill="#e5383b"/><circle class="halo" cx="315" cy="66" r="20"/></g>`,
-  },
-  gas: {
-    frame: [334, 6, 72, 60],
-    draw: (k, index) => {
-      const next = String((Math.floor(Math.abs(index ?? 0)) + 1) % 10);
-      const figures = digitsOf(index, 6);
-      return `<rect class="halo" x="332" y="4" width="76" height="64" rx="8"/><rect x="334" y="6" width="72" height="60" fill="${k("#ede4d0", "#a49d8a")}" rx="6" stroke="#a8997a"/><rect x="341" y="14" width="58" height="16" fill="#1b2430" rx="1.5"/>${umDigits(figures.slice(0, 5), 345.8, 9.67, 26, 11)}<svg x="389.5" y="14.5" width="9.4" height="15" viewBox="389.5 14.5 9.4 15"><g class="um-roll">${umDigits(figures[5], 394.2, 0, 26, 11, () => "#ff6a5e")}${umDigits(next, 394.2, 0, 41, 11, () => "#ff6a5e")}</g></svg>
-        <path d="M350.7 15v14M360.3 15v14M370 15v14M379.7 15v14M389.3 15v14" stroke="#fff" stroke-width=".4" opacity=".25"/><text x="370" y="38.5" text-anchor="middle" font-size="6" font-weight="600" fill="${k("#7a6a48", "#33302a")}">m³</text><rect x="341" y="43" width="30" height="4" fill="${k("#cbbd9b", "#79715d")}" rx="2"/><rect x="341" y="50" width="22" height="4" fill="${k("#cbbd9b", "#79715d")}" rx="2"/><circle cx="387" cy="49" r="10" fill="#fff" stroke="#a8997a"/><g class="um-glow"><ellipse cx="387" cy="49" rx="14" ry="14" fill="#3fa7ff" opacity="0.12"/></g><g class="flame"><path d="M387 41q1 4 4 7q3 5 0 8q-4 3 -8 0q-3 -4 1 -8q1 2 2 2q2 -4 1 -9Z" fill="#3fa7ff"/><path d="M387 50q3 3 1 6q-2 1 -3 -1q0 -2 2 -5" fill="#d8f0ff"/></g>`;
-    },
-  },
-  digital: {
-    frame: [358, 4, 56, 70],
-    draw: (k, index) => `<rect class="halo" x="355" y="1" width="62" height="76" rx="10"/><rect x="358" y="4" width="56" height="70" fill="${k("#eff3eb", "#b1bba6")}" rx="8" stroke="#b3bfa6"/><path class="um-cap" d="M358 18V12q0 -8 8 -8h40q8 0 8 8v6Z" fill="#b5d334"/><text class="um-capt" x="386" y="14.5" text-anchor="middle" font-size="7.5" font-weight="700" fill="#33421a">kWh</text><rect x="364" y="24" width="44" height="16" fill="#10261a" rx="2"/><text class="um-figures" x="386" y="35.5" text-anchor="middle" font-size="11" font-weight="700" fill="#9df0b0">${esc(digitsOf(index, 6))}</text><rect class="elec-scan" x="365" y="25" width="6" height="14"/><circle class="elec-led" cx="370" cy="48" r="2.4"/><circle cx="377" cy="48" r="2.2" fill="#c3cfb6"/><circle cx="384" cy="48" r="2.2" fill="#c3cfb6"/><rect x="364" y="56" width="44" height="7" fill="${k("#cfd9c2", "#6b775f")}" rx="3.5"/><rect class="elec-bar" x="364" y="56" width="44" height="7" rx="3.5"/>`,
-  },
-  disc: {
-    frame: [336, 6, 68, 62],
-    draw: (k, index) => `<g transform="translate(14 0)"><path d="M330 80V60M386 80V60" stroke="#33302a" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle class="halo" cx="356" cy="37" r="33"/><rect x="322" y="6" width="68" height="62" fill="#2e3741" rx="31"/><circle cx="356" cy="37" r="27" fill="${k("#f4f7f9", "#dbe2e9")}" stroke="#8b98a8" stroke-width="1.5"/><rect x="338" y="18" width="36" height="11" fill="#1b2430" rx="1.5"/>${umDigits(digitsOf(index, 5), 341.6, 7.2, 26.7, 9)}<path d="M345.2 19v9M352.4 19v9M359.6 19v9M366.8 19v9" stroke="#fff" stroke-width=".4" opacity=".25"/><rect x="334" y="38" width="44" height="8" fill="${k("#c3ccd6", "#a9b4c0")}" rx="4" stroke="#8b98a8" stroke-width=".8"/><rect x="334" y="40.5" width="44" height="2" fill="#fff" rx="1" opacity=".75"/><rect class="elec-disc" x="362" y="38.5" width="5" height="7" fill="#e5383b" rx="1"/><text x="356" y="56" text-anchor="middle" font-size="6.5" font-weight="700" fill="#4a5563">kWh</text><path d="M383 42q5 -1 4 -6l3 2" fill="none" stroke="#8b98a8" stroke-width="1.3"/></g>`,
-  },
-  submeter: {
-    frame: [310, 8, 108, 64],
-    draw: (k, index, power) => `<g transform="translate(-62 0)"><path d="M390 8V72" stroke="#33302a" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M390 8V72" stroke="#ffb400" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 5"/><rect x="374" y="24" width="32" height="30" fill="#3f7fd0" rx="7"/><rect x="383" y="31" width="14" height="16" fill="${k("#f2f5f8", "#4a5563")}" rx="3"/><path d="M390 30V48" stroke="#33302a" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path class="um-wire" d="M390 30V48" stroke="#ffb400" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 5"/></g><path d="M344 40H366" stroke="#59636f" stroke-width="2"/><g transform="translate(355 26) scale(1.1)"><path class="um-bolt" d="M1.5 -7l-6 8h4l-1.5 6l6.5 -8.5h-4.2Z" fill="#ffb400"/></g><g transform="translate(60 0)"><rect class="halo" x="303" y="9" width="56" height="50" rx="5"/><rect x="306" y="12" width="50" height="44" fill="${k("#eff3f6", "#aeb9c6")}" rx="3" stroke="#aab7c3"/><rect x="311" y="17" width="40" height="18" fill="#10261a" rx="2"/><text class="um-figures" x="331" y="30" text-anchor="middle" font-size="${power.length > 5 ? 9.5 : 12}" font-weight="700" fill="#9df0b0">${esc(power)}</text><text x="331" y="44" text-anchor="middle" font-size="6.5" font-weight="700" fill="${k("#4a5563", "#24303d")}">W</text><circle class="elec-led" cx="315" cy="49" r="1.8"/><rect x="321" y="47" width="28" height="4" fill="${k("#d3dbe2", "#6b7786")}" rx="2"/><rect class="elec-bar" x="321" y="47" width="28" height="4" rx="2"/></g>`,
-  },
-};
-
-export const umScene = (place, night) =>
-  `<svg class="um-bg" viewBox="200 0 230 ${place === "water" ? 90 : 80}" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">${UM_SCENES[place](night)}</svg>`;
-// The meter's own picture over its place: its frame's position and size in % of the scene.
-export const umBannerArt = (place, night, index, power) => {
-  const { frame, draw } = UM_BANNER_ARTS[place];
-  const [x, y, w, h] = frame;
-  const height = place === "water" ? 90 : 80;
-  const pct = (v, of) => `${+((v / of) * 100).toFixed(2)}%`;
-  return {
-    style: `left: ${pct(x - 200, 230)}; top: ${pct(y, height)}; width: ${pct(w, 230)}; height: ${pct(h, height)}`,
-    svg: `<svg viewBox="${frame.join(" ")}" aria-hidden="true">${draw(umShade(night), index, power)}</svg>`,
-  };
-};
-
-
-// The picture fades in right of the header's text, whatever its length and the card's width: --sf0 and --sf1 are where
-// the fade starts and ends in the picture. `limit`: the share of the picture the text may cover at most.
-export const fitScene = (root, text, limit) => {
-  const banner = root?.querySelector?.(".banner");
-  const box = banner?.querySelector?.(".um-scene")?.getBoundingClientRect?.();
-  if (!box?.width || !banner.style?.setProperty) return;
-  let end = 0;
-  for (const n of banner.querySelectorAll(text)) {
-    const range = document.createRange();
-    range.selectNodeContents(n);
-    end = Math.max(end, Math.min(n.getBoundingClientRect().right, range.getBoundingClientRect().right));
-  }
-  const from = Math.round(Math.min(Math.max(end - box.left - 4, 0), box.width * limit));
-  banner.style.setProperty("--sf0", `${from}px`);
-  banner.style.setProperty("--sf1", `${from + Math.round(box.width * 0.15)}px`);
-};
-
 // Night picture: forced by illustration_theme, else Home Assistant's dark theme alone (a light theme keeps the day
 // picture after sunset).
 // A dark theme picked as a plain theme (not through Home Assistant's dark mode) leaves themes.darkMode false: the
@@ -793,68 +675,37 @@ export const BANNER_STYLE = `
             background: linear-gradient(90deg, #f1f8ff 0%, #e2f1fd 34%, #b9def8 70%, #9fd0f3 100%); }
   .banner.night { --primary-text-color: #fff; --um-sky-muted: rgba(255,255,255,.78);
                   background: linear-gradient(90deg, #1b2f52 0%, #15284a 36%, #0f1f3d 72%, #0a1830 100%); }
-  .banner:is(.p-water, .p-gas) { background: linear-gradient(#e3f2fd, #9fd0f5); }
-  .banner.night:is(.p-water, .p-gas) { background: linear-gradient(#14233f, #294468); }
-  .banner.p-digital { background: linear-gradient(#fff, #fff) 0 calc(100% - 10px) / 100% 6px no-repeat, repeating-linear-gradient(90deg, rgba(255,255,255,.4) 0 8px, transparent 8px 16px), linear-gradient(#f1f4ea, #dbe3cb); }
-  .banner.night.p-digital { background: linear-gradient(#565d49, #565d49) 0 calc(100% - 10px) / 100% 6px no-repeat, repeating-linear-gradient(90deg, rgba(255,255,255,.025) 0 8px, transparent 8px 16px), linear-gradient(#2b3026, #3a4132); }
-  .banner.p-disc { background: repeating-linear-gradient(rgba(120,90,50,.14) 0 1px, transparent 1px 8px), conic-gradient(at 1px 8px, transparent 75%, rgba(120,90,50,.14) 0) 0 0 / 20px 16px, conic-gradient(at 1px 8px, transparent 75%, rgba(120,90,50,.14) 0) 10px 8px / 20px 16px, linear-gradient(#ece4d6, #d2c5ae); }
-  .banner.night.p-disc { background: repeating-linear-gradient(rgba(0,0,0,.2) 0 1px, transparent 1px 8px), conic-gradient(at 1px 8px, transparent 75%, rgba(0,0,0,.2) 0) 0 0 / 20px 16px, conic-gradient(at 1px 8px, transparent 75%, rgba(0,0,0,.2) 0) 10px 8px / 20px 16px, linear-gradient(#302c26, #403a31); }
-  .banner.p-submeter { background: linear-gradient(#eef3f8, #d3dee9); }
-  .banner.night.p-submeter { background: linear-gradient(#263241, #34455a); }
-  /* The picture fades in after the text (--sf0, --sf1: see fitScene). */
-  .um-scene { position: absolute; right: 0; bottom: 10px; width: 230px; height: 80px; overflow: hidden;
-              -webkit-mask-image: linear-gradient(90deg, transparent var(--sf0, 0px), #000 var(--sf1, 34px), #000 calc(100% - var(--sf2, 0px)), transparent); mask-image: linear-gradient(90deg, transparent var(--sf0, 0px), #000 var(--sf1, 34px), #000 calc(100% - var(--sf2, 0px)), transparent); }
-  .p-water .um-scene { bottom: 0; height: 90px; z-index: 1; }
-  .um-bg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-  .um-scene .picture { position: absolute; display: block; }
-  .um-scene .picture > svg { display: block; filter: none; }
-  .um-scene .picture svg svg { overflow: hidden; filter: none; }
-  /* The mini card's detail button sits at the top right (5 + 24 px): the whole scene steps left of it at full size. */
-  .banner.has-zoom .um-scene { right: 26px; --sf2: 14px; }
-  .banner.has-zoom .htext { right: calc(min(200px, 56cqw) * .55 + 34px); }
+  .banner.p-water { background: #e3eef8; } .banner.night.p-water { background: #1a2738; }
+  .banner.p-gas { background: #fbdcae; } .banner.night.p-gas { background: #3a3027; }
+  .banner.p-digital { background: #e6efe8; } .banner.night.p-digital { background: #232d2b; }
+  .banner.p-disc { background: #e6ecfa; } .banner.night.p-disc { background: #1e2538; }
+  .banner.p-submeter { background: #ece6fb; } .banner.night.p-submeter { background: #262040; }
+  .banner { --um-sw: 150px; } .banner.has-zoom { --um-sw: 172px; }${SCENE_STYLES}
+  /* What a tap on the meter opens: a clear button over it. */
+  .banner .marks .picture { width: auto; height: auto; max-width: none; pointer-events: auto; border-radius: 10px; }
   /* Water, gas or current running along the pipes and the wire while the meter turns. */
-  .um-flow { stroke-dasharray: 7 6; opacity: 0; }
+  .um-flow { stroke-dasharray: 10 7; opacity: 0; }
   .banner.active .um-flow { opacity: 1; animation: um-fl 1.2s linear infinite; }
-  .um-star, .um-bolt, .um-drop { transform-box: fill-box; transform-origin: 50% 50%; }
-  .picture.active .um-star { animation: um-turn 1.5s linear infinite; }
-  .picture.active .um-roll { animation: um-rollup 3s ease-in-out infinite; }
-  .um-scene .picture .flame { filter: grayscale(1) opacity(.7); }
-  .um-scene .picture.active .flame { filter: none; }
-  .um-glow { opacity: 0; } .picture.active .um-glow { opacity: 1; }
-  .um-scene .elec-disc { transform-box: fill-box; transform-origin: 50% 50%; }
-  .um-scene .picture.active .elec-disc { animation-name: um-mark; }
-  .um-wire { opacity: .45; } .um-bolt { opacity: 0; }
-  .picture.active .um-wire { opacity: 1; animation: um-wire 1s linear infinite; }
-  .picture.active .um-bolt { opacity: 1; }
-  .picture.high .um-wire { animation-duration: .45s; }
-  .um-cap { fill: #b5d334; } .picture.high .um-cap { fill: #d9443a; }
-  .picture.high .um-capt { fill: #fff; }
-  .picture.high .um-figures { fill: #ff9d8a; }
-  .picture.high .um-bolt path, .picture.high path.um-bolt { fill: var(--um-crit); }
+  .um-star, .um-bolt, .um-drop, .um-led { transform-box: fill-box; transform-origin: 50% 50%; }
+  .banner.active .um-star { animation: um-turn 1.5s linear infinite; }
+  .banner.active .um-roll { animation: um-rollup 3s ease-in-out infinite; }
+  .scene .elec-disc { transform-box: fill-box; transform-origin: 50% 50%; }
+  .banner.active .elec-disc { animation: um-mark 3s linear infinite; }
+  .banner.active .um-bolt { animation: um-pulse 1.5s ease-in-out infinite; }
+  .banner.active .um-led { animation: um-pulse 1.5s ease-in-out infinite; }
   /* A leak: the water out of the pipe, its puddle and a warning sign. */
-  .um-leak { display: none; } .banner.leak .um-leak { display: inline; }
+  .um-drop.d1 { animation-delay: -.4s !important; } .um-drop.d2 { animation-delay: -.8s !important; }
   .banner.leak .um-drop { animation: um-fall 1.2s ease-in infinite; }
   .um-puddle { opacity: .8; transform-box: fill-box; transform-origin: 50% 50%; }
   .banner.leak .um-puddle { animation: um-puddle 3s ease-in-out infinite; }
-  @keyframes um-fl { to { stroke-dashoffset: -13; } }
+  @keyframes um-fl { to { stroke-dashoffset: -17; } }
   @keyframes um-turn { to { transform: rotate(360deg); } }
   @keyframes um-rollup { 0%, 40% { transform: translateY(0); } 60%, 100% { transform: translateY(-15px); } }
   @keyframes um-mark { 0% { opacity: 0; transform: translateX(-26px); } 12%, 88% { opacity: 1; } 100% { opacity: 0; transform: translateX(10px); } }
-  @keyframes um-wire { to { stroke-dashoffset: -10; } }
   @keyframes um-fall { 0% { opacity: 0; transform: translateY(-5px); } 25%, 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(4px); } }
-  /* The 10 px ground strip, edge to edge, themed to the meter's place. */
-  .ground { position: absolute; left: 0; right: 0; bottom: 0; height: 10px; }
-  .g-soil { background: #8f623c; } .night .g-soil { background: #3a2a1d; }
-  .g-lawn { background: repeating-linear-gradient(90deg, #6fbf4b 0 22px, #5fb03e 22px 44px); } .night .g-lawn { background: repeating-linear-gradient(90deg, #2a5f3d 0 22px, #245433 22px 44px); }
-  .g-wood { background: linear-gradient(#b98a5c, #b98a5c) 0 0 / 100% 1px no-repeat, repeating-linear-gradient(90deg, #dcb077 0 40px, #c79a5f 40px 41px); }
-  .night .g-wood { background: linear-gradient(#6b5335, #6b5335) 0 0 / 100% 1px no-repeat, repeating-linear-gradient(90deg, #5b4630 0 40px, #4a3825 40px 41px); }
-  .g-concrete { background: linear-gradient(#8f8a80, #8f8a80) 0 0 / 100% 1px no-repeat, linear-gradient(#a9a397, #99938a); }
-  .night .g-concrete { background: linear-gradient(#4b463d, #4b463d) 0 0 / 100% 1px no-repeat, linear-gradient(#3b372f, #2f2b25); }
-  .g-steel { background: linear-gradient(#93a2b2, #93a2b2) 0 0 / 100% 1px no-repeat, linear-gradient(#b9c6d3, #a3b2c1); }
-  .night .g-steel { background: linear-gradient(#46566a, #46566a) 0 0 / 100% 1px no-repeat, linear-gradient(#35455a, #2a3748); }
-  /* The round icon and the titles on the left, over the background. The titles may run over the scene's left part, which
+  /* The round icon and the titles on the left, over the background. The titles may run over the picture's left part, which
      fades out behind them: only its right part, where the meter is, is kept clear (#53). */
-  .htext { position: absolute; z-index: 1; left: 0; top: 0; bottom: 10px; right: calc(min(200px, 56cqw) * .55); display: flex; align-items: center; gap: 10px;
+  .htext { position: absolute; z-index: 1; left: 0; top: 0; bottom: 10px; right: calc(var(--um-sw) * var(--sk, 1)); display: flex; align-items: center; gap: 10px;
            padding: 8px 8px 8px 14px; min-width: 0; }
   .htext .titles { display: flex; flex-direction: column; min-width: 0; }
   .htext .sub { font-size: 13px; color: var(--um-sky-muted); }
@@ -888,7 +739,9 @@ export const BANNER_STYLE = `
      cut only when it does not fit a line on its own. */
   .htext .name { white-space: normal; overflow-wrap: break-word; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
   /* Narrow card: no room for the scene beside the text, the background alone stays. */
-  @container um-card (max-width: 320px) { .um-scene { display: none; } .htext, .banner.has-zoom .htext { right: 32px; } }
+  @container um-card (max-width: 420px) { .banner { --sk: .84; } }
+  @container um-card (max-width: 360px) { .banner { --sk: .7; } }
+  @container um-card (max-width: 320px) { .scene { display: none; } .htext, .banner.has-zoom .htext { right: 32px; } }
 `;
 
 // #45: pass both series on the same Recorder grid, before moving daily rows to browser time.

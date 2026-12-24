@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.9.0 - 2026-12-24
+
+### Features
+
+- The header puts the meter first: nearly the height of the banner, its index readable at a glance, on its pipe or its wire,
+  in front of a quiet place. It was a small one in a pit, on a wall or beside a breaker panel.
+- A leak or a load above the limit turns the whole meter red, with a warning sign on the water, gas and disc ones.
+
+### Fixes
+
+- The picture fades where the text begins, so that a long title or status stays readable over it.
+
 ## 1.8.0 - 2026-12-22
 
 ### Features
