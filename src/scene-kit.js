@@ -85,17 +85,6 @@ export const cloudSvg = (x, y, z, k, o = 1) => {
     rectSvg(-25, -2, 56, 9.6, c, 4.8) + pathSvg("M-7 3a7 7 0 0 1 9 -5M9 4a8 8 0 0 1 9 -6", "none", d, 1.5) + pathSvg("M-15 -6a9 9 0 0 1 9 -7M-1 -17a11 11 0 0 1 9 -2.4", "none", "#ffffff", 1.5, `opacity="${k(0.9, 0.2)}"`) +
     "</g>";
 };
-export const treeSvg = (x, y, z, k, kind = 0) => {
-  const [a, b_, t] = [k("#86bd78", "#2a5a45"), k("#a3d093", "#356a52"), k("#a5815c", "#4b3d33")];
-  if (kind) {
-    return `<g transform="translate(${x} ${y}) scale(${z})">` + rectSvg(-1.5, -7, 3, 7, t) + [[20, 10, a], [27, 8, b_], [33, 5.6, a]].map(([h, w, c]) => pathSvg(`M0 ${-h}L${w} ${-h + 13}H${-w}Z`, c)).join("") +
-      "</g>";
-  }
-  return `<g transform="translate(${x} ${y}) scale(${z})">` + rectSvg(-1.6, -12, 3.2, 12, t) + dotSvg(-6, -15, 7, a) +
-    dotSvg(6, -15, 7, a) + dotSvg(0, -22, 9, a) + dotSvg(-3, -24, 5, b_) + dotSvg(4, -17, 3.4, b_) + "</g>";
-};
-export const tuftSvg = (x, y, c, z = 1) =>
-  pathSvg(`M${x} ${y}q${-1 * z} ${-4 * z} ${-3 * z} ${-5 * z}M${x} ${y}v${-6.5 * z}M${x} ${y}q${1 * z} ${-4 * z} ${3 * z} ${-5 * z}`, "none", c, 1.1);
 export const sheenSvg = (x, y, w, h, rx = 0, a = 0.3, b = 0.16) => {
   const i = nextId();
   return `<linearGradient id="${i}"><stop offset="0" stop-color="#fff" stop-opacity="${a}"/><stop offset=".22" stop-color="#fff" stop-opacity="${a * 0.35}"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="${b}"/></linearGradient><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="url(#${i})"/>`;
