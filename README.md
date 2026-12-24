@@ -47,7 +47,7 @@ The cards work on top of the meters you already have — a pulse counter, [Linky
 - **Consumption** of today, this week, this month and this year, from the long-term statistics, or live from a utility_meter helper fed by the meter when there is one
 - **Comparison with the previous period at the same point**: today until now against yesterday until the same hour, this month so far against the same time elapsed last month… as a percentage, orange when it goes up, green when it goes down
 - **History chart** of the day (hours), the week (days), the month (days) or the year (months), each bar in front of the same slot of the previous period, with the average; a click on a bar opens its details (consumption, cost, previous period) in a popup at the top of the card
-- **Cost** (optional): a fixed price or a price entity, per m³ or per kWh — electricity is priced per kWh by default — with a conversion factor for gas meters counting m³, fixed (`conversion_factor`) or from a live sensor (`conversion_factor_entity`, the daily factor GRDF publishes) — in Home Assistant's currency or your own
+- **Cost** (optional): a fixed price or a price entity, per m³ or per kWh — electricity is priced per kWh by default — with a conversion factor for gas meters counting m³, fixed (`conversion_factor`) or from a live sensor (`conversion_factor_entity`, the daily factor GRDF publishes) — in Home Assistant's currency or your own; or a price **per tier** of the month's consumption (`price_tiers`: 0-120 kWh at one price, the next ones at another), for a scale that rises with use
 - **Leak detection**: water used every single hour of a night window (01:00 – 05:00 by default) above a threshold (2 L/h by default) raises an alert; a leak sensor (`binary_sensor`) and a daily limit can raise one too.
 - **Water by day too**: a flow that has not stopped for 8 hours in a row (at least 6 L every hour, `continuous_hours`, `continuous_threshold`) raises a *Continuous flow* alert at any time of day, and today's use at twice the usual by the same time (the average of the 7 days before, `abnormal_ratio`) an *Unusual use* warning; the leak monitoring section shows both The status pill turns red (orange for the daily limit), an alert banner appears and the night section unfolds
 - Drawn water, gas and electricity meters, animated by their state (see [Animations](#animations)): water flowing, gas burning, power being drawn, leak
@@ -196,6 +196,30 @@ conversion_factor_entity: sensor.gazpar_conversion_factor   # or conversion_fact
 chart_period: year
 ```
 
+A whole home on a tiered scale (Japan, 従量電灯B), the month starting on the 15th:
+
+```yaml
+type: custom:utility-meter-card
+entity: sensor.home_energy
+billing_day: 15
+currency: JPY
+price_tiers:             # YAML only
+  - { up_to: 120, price: 29.85 }
+  - { up_to: 300, price: 36.45 }
+  - { price: 40.54 }     # beyond
+# or, from a sensor: price_tiers_entity: sensor.tariff   (attribute `tiers`)
+```
+
+A socket meter on the same scale, priced at the average price of the whole home (`household_usage_entity` is the home's monthly consumption sensor):
+
+```yaml
+type: custom:utility-meter-card
+entity: sensor.socket_energy
+currency: JPY
+price_tiers_entity: sensor.tariff
+household_usage_entity: sensor.home_energy_monthly   # or household_usage: 200
+```
+
 An electricity sub-meter (a Shelly EM channel), priced per kWh, drawn as a clamp with the live power:
 
 ```yaml
@@ -231,6 +255,11 @@ daily_limit: 5                       # kWh today above this → "High usage", th
 | `show_cost` | both | `true` | Show the cost when a price is set |
 | `price` | both | — | Price per m³ (per the sensor's unit when it is not metric) or per kWh |
 | `price_entity` | both | — (Veolia Compteur, Suez Water: their *Water price* sensor) | Entity holding the price, instead of `price` |
+| `price_tiers` | both | — | **YAML only** (a list has no visual selector). Price per tier of the month's consumption, in the billed quantity (kWh, m³…): `[{ up_to: 120, price: 29.85 }, { up_to: 300, price: 36.45 }, { price: 40.54 }]`. Sorted by `up_to`; the last one, without `up_to` (or `null`), is the price beyond; without it the last price goes on. Entries with a price that is not a number of 0 or more are ignored; an empty list is the same as none. Tiers come before `price` and `price_entity` |
+| `price_tiers_entity` | both | — | A sensor whose `tiers` attribute is such a list (`up_to_kwh` is read as `up_to`), when `price_tiers` is not set. Unavailable, or without a valid list: `price` / `price_entity` |
+| `billing_day` | both | `1` | 1 to 28: the day of the month the tiers start again from the first one |
+| `household_usage` | both | — | Monthly consumption of the **whole home** (in kWh, m³…), when the meter only measures a device or a socket: all its consumption is then priced at the home's average price (the cost of this usage by tiers, divided by this usage), so that the sub-meters add up to the bill. Needs tiers |
+| `household_usage_entity` | both | — | A sensor holding it, instead of `household_usage` (its unit, Wh, MWh…, is converted when known); falls back to `household_usage` when it is unavailable, or 0 or less |
 | `currency` | both | Home Assistant's | Currency code, e.g. `EUR`, `CHF` |
 | `price_unit` | both | `volume` (`energy` for electricity) | `volume` (price per m³) or `energy` (price per kWh) |
 | `conversion_factor` | both | `11.2` | kWh per m³, to price a gas meter counting m³ per kWh (or an energy meter per m³); on your gas bill |
@@ -376,6 +405,10 @@ The card can only show the alert while it is on screen: for a notification, use 
 ### Cost
 
 `price` (or `price_entity`) is per m³ by default — liters are converted — and per kWh with `price_unit: energy`. An electricity meter counts kWh and is priced per kWh by default. A gas meter counting m³ is converted to kWh with `conversion_factor` (the kWh per m³ on your gas bill, about 11.2 in France) or `conversion_factor_entity` (a live sensor, such as the daily factor GRDF publishes); an energy meter priced per m³ is converted the other way. Only the consumption is priced: no subscription or fixed part.
+
+**Price tiers** (`price_tiers`, or the `tiers` attribute of `price_tiers_entity`, which `price_tiers` comes before) price each unit at the tier the month's consumption has reached, as a bill does: with the example above, 200 kWh cost 120 × 29.85 + 80 × 36.45 = 6498. The limits are in the billed quantity (kWh, m³…), and the total starts again from zero each month, on `billing_day`. A period is priced from the statistics: the day or the week at the tier they reached, the month with `billing_day: 1` on the whole scale, the year as the sum of its months, an hour of the Day chart after the hours before it, so that the bars of the chart add up to the period. Without statistics (or with a live helper alone) there is no cost rather than a wrong one. `price_tiers` is YAML only; `price_tiers_entity`, `billing_day`, `household_usage` and `household_usage_entity` are in the editor.
+
+**A meter on a part of the home** (a socket, an appliance) does not know the home's total, so its own use would always sit in the first tier. `household_usage` (or `household_usage_entity`) gives the monthly consumption of the whole home: the cost of that usage by tiers divided by that usage is the home's average price, and everything the meter counts is priced at it, so that the sub-meters add up to the bill.
 
 ## Development
 

@@ -2,7 +2,7 @@
 // Cards
 // ---------------------------------------------------------------------------
 import { DEFAULT_COLLAPSED, DEFAULT_LEAK, DEFAULT_WATCH, HOUR, ICONS, MIN_REFETCH_MS, PERIODS, REFETCH_MS, TYPES } from "./core.js";
-import { ART_STYLE, BANNER_STYLE, ENERGY_KWH, UM_GROUND, VOLUME_L, addDays, atMinutes, chartSlots, compareMeters, convert, electricArt, esc, fitScene, firstWeekday, fmtAmount, fmtMoney, fmtNum, fmtPct, gasArt, indexDigits, intlLocale, isEnergy, isMetricVolume, flowRun, isOutside, leakThreshold, listMeters, meterType, nightCheck, usualCheck, normUnit, num, parseTime, periodValues, sharedWS, startOfDay, startOfYear, statRows, svgIcon, t, umIsNight, umBannerArt, umScene, utilityMeters, valid, dailyOnly, IMPORTED, importedSiblings, importedStatistic, watchOutside, waterArt } from "./helpers.js";
+import { ART_STYLE, BANNER_STYLE, ENERGY_KWH, UM_GROUND, VOLUME_L, addDays, atMinutes, billingDay, chartSlots, compareMeters, convert, costRows, intervalCost, electricArt, esc, fitScene, firstWeekday, fmtAmount, fmtMoney, fmtNum, fmtPct, gasArt, indexDigits, intlLocale, isEnergy, isMetricVolume, flowRun, isOutside, leakThreshold, listMeters, meterType, nightCheck, usualCheck, normTiers, normUnit, num, parseTime, periodStart, periodValues, sharedWS, startOfDay, startOfYear, statRows, svgIcon, t, tierCost, tierPriceAt, umIsNight, umBannerArt, umScene, utilityMeters, valid, dailyOnly, IMPORTED, importedSiblings, importedStatistic, watchOutside, waterArt } from "./helpers.js";
 import { BASE_STYLE, DIALOG_STYLE, FULL_STYLE, MINI_STYLE, umMorph } from "./styles.js";
 
 export let _umUid = 0;
@@ -298,7 +298,7 @@ export class UtilityMeterCard extends HTMLElement {
     const h = this._hass;
     if (!h || !this._config) return null;
     const c = this._config;
-    const ids = [this._entity(), c.flow_entity, c.leak_entity, c.valve_entity, c.price_entity, c.conversion_factor_entity, ...["price", "overdue", "date"].map((r) => this._importedRole(r)), ...Object.values(this._utility())];
+    const ids = [this._entity(), c.flow_entity, c.leak_entity, c.valve_entity, c.price_entity, c.price_tiers_entity, c.household_usage_entity, c.conversion_factor_entity, ...["price", "overdue", "date"].map((r) => this._importedRole(r)), ...Object.values(this._utility())];
     return [h.language, h.locale, h.themes?.darkMode, h.config?.currency, this._statsVersion, startOfDay(Date.now()), ...ids.map((id) => h.states[id])];
   }
 
@@ -401,7 +401,9 @@ export class UtilityMeterCard extends HTMLElement {
       const grid = hours.slice(edges[i], end + 1);
       const single = compareMeters(a, a, grid, now);
       const pair = compareMeters(a, b, grid, now);
-      return { label: dates.format(grid[0]), single, pair };
+      // The browser's day the daily rows of this day fall in (see statRows), for its cost.
+      const from = startOfDay((grid[0] + grid.at(-1)) / 2);
+      return { label: dates.format(grid[0]), single, pair, from, to: addDays(from, 1) };
     });
     const last = days.filter((d) => d.single && !d.single.partial).at(-1);
     const latest = days.filter((d) => d.pair && !d.pair.partial).at(-1);
@@ -552,11 +554,11 @@ export class UtilityMeterCard extends HTMLElement {
         const last = parseFloat(um.attributes.last_period);
         if (v.prev === null && Number.isFinite(last)) v.prev = convert(last, uu, unit);
       }
-      periods[p] = { ...v, entity: utility[p] || id };
+      periods[p] = { ...v, entity: utility[p] || id, from: periodStart(p, now, fw), to: Number.POSITIVE_INFINITY };
     }
     if (c.last_complete) {
       const common = stats?.common;
-      periods.day = { ...periods.day, cur: common?.last?.single.primary ?? null, prev: null, label: common?.last?.label || this._t("last_complete") };
+      periods.day = { ...periods.day, cur: common?.last?.single.primary ?? null, prev: null, label: common?.last?.label || this._t("last_complete"), from: common?.last?.from, to: common?.last?.to };
       if (common?.incomplete) periods.day.label += " · " + this._t("partial");
     }
     const leakOn = c.leak_detection ?? type === "water";
@@ -670,22 +672,63 @@ export class UtilityMeterCard extends HTMLElement {
     return Number.isFinite(fixed) && fixed > 0 ? fixed : 11.2;
   }
 
-  // Cost of a consumption in the sensor's unit: price per m³ (per the sensor's unit when it is not metric) or per kWh
-  // (`price_unit: energy`, with the conversion factor kWh per m³ for a meter counting volumes, as Gazpar's).
-  // Electricity meters count kWh and are priced per kWh, so their default price unit is energy.
-  _cost(m, v) {
-    const p = this._price();
-    if (p === null || v === null || v === undefined || this._config.show_cost === false) return null;
-    const priceUnit = this._config.price_unit || (m.type === "electricity" ? "energy" : "volume");
+  // The price tiers: `price_tiers`, else the `tiers` attribute of `price_tiers_entity`; null when neither holds a valid one.
+  _tiers() {
+    const c = this._config;
+    return normTiers(c.price_tiers) || normTiers(this._s(c.price_tiers_entity)?.attributes?.tiers);
+  }
+
+  _priceUnit(m) {
+    return this._config.price_unit || (m.type === "electricity" ? "energy" : "volume");
+  }
+
+  // The consumption of the whole home in a month, in the billed unit: `household_usage_entity` (its unit converted when
+  // it is known), else `household_usage`; null when neither is above 0.
+  _household(m) {
+    const c = this._config;
+    const se = this._s(c.household_usage_entity);
+    const sv = se ? num(se) : null;
+    if (sv !== null && sv > 0) return convert(sv, se.attributes?.unit_of_measurement, this._priceUnit(m) === "energy" ? "kWh" : isMetricVolume(m.unit) ? "m³" : m.unit);
+    const fixed = Number(c.household_usage);
+    return Number.isFinite(fixed) && fixed > 0 ? fixed : null;
+  }
+
+  // A consumption in the sensor's unit as the quantity the price applies to: m³ (the sensor's unit when it is not
+  // metric) or kWh (`price_unit: energy`, with the conversion factor kWh per m³ for a meter counting volumes, as Gazpar's).
+  _billed(m, v) {
     const factor = this._conversionFactor();
     let q = v;
-    if (priceUnit === "energy") {
+    if (this._priceUnit(m) === "energy") {
       if (isEnergy(m.unit)) q = convert(v, m.unit, "kWh");
       // The factor is per m³: any volume (ft³, CCF, gal) is moved to m³ first.
       else q = (normUnit(m.unit) in VOLUME_L ? convert(v, m.unit, "m³") : v) * factor;
     } else if (isEnergy(m.unit)) q = convert(v, m.unit, "kWh") / factor;
     else if (isMetricVolume(m.unit)) q = convert(v, m.unit, "m³");
-    return q * p;
+    return q;
+  }
+
+  // Cost of a consumption in the sensor's unit: price per m³ (per the sensor's unit when it is not metric) or per kWh.
+  // Electricity meters count kWh and are priced per kWh, so their default price unit is energy.
+  // With price tiers, the cost of what was used in [from, to) as the statistics tell (see intervalCost), or at the
+  // home's average price when the usage of the whole home is set.
+  _cost(m, v, from, to) {
+    if (v === null || v === undefined || this._config.show_cost === false) return null;
+    const tiers = this._tiers();
+    if (tiers) return this._tierCost(m, tiers, v, from, to);
+    const p = this._price();
+    return p === null ? null : this._billed(m, v) * p;
+  }
+
+  _tierCost(m, tiers, v, from, to) {
+    const q = Math.max(0, this._billed(m, v));
+    const usage = this._household(m);
+    if (usage) return (q * tierCost(tiers, 0, usage)) / usage;
+    // No statistics, no way to tell where the month stands: no cost rather than a wrong one.
+    if (!m.stats || from === undefined || from === null) return null;
+    const r = intervalCost(costRows(m.stats, m.now), tiers, from, to ?? Number.POSITIVE_INFINITY, billingDay(this._config.billing_day), this._billed(m, 1));
+    // A live helper may count more than the statistics hold yet: the gap is priced at the tier reached.
+    const gap = q - r.used;
+    return r.cost + (gap > 1e-9 ? gap * tierPriceAt(tiers, r.total) : 0);
   }
 
   _money(v) {
@@ -880,7 +923,7 @@ export class UtilityMeterCard extends HTMLElement {
     const labels = { day: "today", week: "week", month: "month", year: "year" };
     return PERIODS.map((p) => {
       const v = m.periods[p];
-      const cost = this._cost(m, v.cur);
+      const cost = this._cost(m, v.cur, v.from, v.to);
       const cls = p === "day" && m.high ? " warn" : "";
       return `<div class="tile clickable${cls}" role="button" tabindex="0" data-entity="${esc(v.entity)}"><div class="k">${esc(v.label || this._t(labels[p]))}</div><div class="v">${esc(
         this._amount(m, v.cur),
@@ -1010,7 +1053,7 @@ export class UtilityMeterCard extends HTMLElement {
     if (!s) return "";
     const prevKey = { day: "yesterday", week: "last_week", month: "last_month", year: "last_year" }[period];
     const row = (k, v) => `<div class="row"><span class="k">${esc(k)}</span><span class="v">${esc(v)}</span></div>`;
-    const cost = this._cost(m, s.value);
+    const cost = this._cost(m, s.value, s.from, s.to);
     const rows = [row(this._t("consumption"), this._amount(m, s.value))];
     if (cost !== null) rows.push(row(this._t("cost"), this._money(cost)));
     if (s.prev !== null) rows.push(row(this._t(prevKey), this._amount(m, s.prev)));
@@ -1087,7 +1130,7 @@ export class UtilityMeterMiniCard extends UtilityMeterCard {
     const index = !this._showIndex() || v === null ? "" : `${fmtNum(v, this._locale(), indexDigits(m.unit, c), indexDigits(m.unit, c))} ${m.unit}`.trim();
     const stat = (p, key) => {
       const x = m.periods[p];
-      const cost = this._cost(m, x.cur);
+      const cost = this._cost(m, x.cur, x.from, x.to);
       return `<div class="ms clickable" role="button" tabindex="0" data-entity="${esc(x.entity)}"><div class="k">${esc(x.label || this._t(key))}</div><div class="v">${esc(this._amount(m, x.cur))}</div>${
         cost !== null ? `<div class="cost">${esc(this._money(cost))}</div>` : this._delta(x.cur, x.prev, this._t(`vs_${p}`))
       }</div>`;

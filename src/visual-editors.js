@@ -4,6 +4,9 @@
 import { DEFAULT_COLLAPSED, DEFAULT_LEAK, LANGUAGES, PERIODS, SECTIONS } from "./core.js";
 import { lang, listMeters, meterType, t } from "./helpers.js";
 
+// Fields with a help text under them (the key `<name>_helper`).
+const HELPERS = ["zoom", "price_tiers_entity", "billing_day", "household_usage", "household_usage_entity"];
+
 export class UtilityMeterEditorBase extends HTMLElement {
   static get mini() {
     return false;
@@ -40,6 +43,7 @@ export class UtilityMeterEditorBase extends HTMLElement {
       picture_style: "auto",
       chart_period: "week",
       price_unit: type === "electricity" ? "energy" : "volume",
+      billing_day: 1,
       collapsed: DEFAULT_COLLAPSED,
       leak_start: `${DEFAULT_LEAK.start}:00`,
       leak_end: `${DEFAULT_LEAK.end}:00`,
@@ -82,6 +86,11 @@ export class UtilityMeterEditorBase extends HTMLElement {
         schema: [
           { name: "price", selector: { number: { min: 0, step: "any", mode: "box" } } },
           { name: "price_entity", selector: sensor() },
+          // `price_tiers` (a list) stays YAML-only.
+          { name: "price_tiers_entity", selector: sensor() },
+          { name: "billing_day", selector: { number: { min: 1, max: 28, step: 1, mode: "box" } } },
+          { name: "household_usage", selector: { number: { min: 0, step: "any", mode: "box" } } },
+          { name: "household_usage_entity", selector: sensor() },
           { name: "currency", selector: { text: {} } },
           { name: "price_unit", selector: { select: { mode: "dropdown", options: ["volume", "energy"].map((v) => ({ value: v, label: tr(`unit_${v}`) })) } } },
           { name: "conversion_factor", selector: { number: { min: 0, step: "any", mode: "box" } } },
@@ -161,7 +170,7 @@ export class UtilityMeterEditorBase extends HTMLElement {
     if (this._schemaKey !== schemaKey) {
       this._schemaKey = schemaKey;
       this._form.computeLabel = (s) => t(this._hass, this._config, s.name);
-      this._form.computeHelper = (s) => (s.name === "zoom" ? t(this._hass, this._config, "zoom_helper") : undefined);
+      this._form.computeHelper = (s) => (HELPERS.includes(s.name) ? t(this._hass, this._config, `${s.name}_helper`) : undefined);
       this._form.schema = schema;
     }
   }

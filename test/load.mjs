@@ -98,7 +98,7 @@ export const load = (now = NOW) => {
   vm.createContext(sandbox);
   return vm.runInContext(
     `${source}
-    ({ STRINGS, LANGUAGES, esc, convert, compareMeters, normUnit, fmtAmount, fmtPct, fmtMoney, parseTime, statRows, periodValues, chartSlots, nightWindow, nightCheck, umIsNight, isLightColor, meterType,
+    ({ STRINGS, LANGUAGES, esc, convert, compareMeters, normUnit, fmtAmount, fmtPct, fmtMoney, parseTime, statRows, periodValues, chartSlots, normTiers, tierCost, tierPriceAt, billingDay, billingStart, costRows, intervalCost, nightWindow, nightCheck, umIsNight, isLightColor, meterType,
        leakThreshold, listMeters, utilityMeters, dailyOnly, importedStatistic, startOfWeek, startOfDay, Card: customElements.get("utility-meter-card"),
        MiniCard: customElements.get("utility-meter-mini-card"), Editor: customElements.get("utility-meter-card-editor"),
        MiniEditor: customElements.get("utility-meter-mini-card-editor"), window })`,
