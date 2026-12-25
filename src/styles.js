@@ -59,7 +59,7 @@ export const BASE_STYLE = `
   .alert .icon { width: 18px; height: 18px; color: var(--c, var(--um-crit)); }
   .alert.crit .icon { animation: um-pulse 1.5s ease-in-out infinite; transform-origin: 50% 60%; }
   @keyframes um-pulse { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.18); opacity: .55; } }
-  .delta { display: inline-flex; align-items: center; gap: 1px; font-size: 11px; white-space: nowrap; color: var(--secondary-text-color); min-width: 0; overflow: hidden; }
+  .delta { display: inline-flex; align-items: center; gap: 1px; font-size: 11px; white-space: nowrap; color: var(--secondary-text-color); min-width: 0; max-width: 100%; overflow: hidden; }
   .delta .icon { width: 14px; height: 14px; margin: 0 -2px; }
   .delta.up { color: color-mix(in srgb, var(--um-warn) 55%, var(--primary-text-color)); }
   .delta.down { color: color-mix(in srgb, var(--um-ok) 55%, var(--primary-text-color)); }

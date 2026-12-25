@@ -42,6 +42,7 @@ export class UtilityMeterEditorBase extends HTMLElement {
       meter_type: "auto",
       picture_style: "auto",
       chart_period: "week",
+      period_mode: "calendar",
       price_unit: type === "electricity" ? "energy" : "volume",
       billing_day: 1,
       collapsed: DEFAULT_COLLAPSED,
@@ -66,6 +67,7 @@ export class UtilityMeterEditorBase extends HTMLElement {
         schema: [
           { name: "meter_type", selector: { select: { mode: "dropdown", options: ["auto", "water", "gas", "electricity"].map((v) => ({ value: v, label: tr(`type_${v}`) })) } } },
           { name: "chart_period", selector: { select: { mode: "dropdown", options: PERIODS.map((v) => ({ value: v, label: tr(`tab_${v}`) })) } } },
+          { name: "period_mode", selector: { select: { mode: "dropdown", options: ["calendar", "rolling"].map((v) => ({ value: v, label: tr(`period_${v}`) })) } } },
           { name: "picture_style", selector: { select: { mode: "dropdown", options: ["auto", "digital", "disc", "submeter"].map((v) => ({ value: v, label: tr(`style_${v}`) })) } } },
           { name: "illustration_theme", selector: { select: { mode: "dropdown", options: ["auto", "day", "night"].map((v) => ({ value: v, label: tr(`theme_${v}`) })) } } },
           // Empty: 3 for m³, 1 for ft³, CCF and gal, 0 for L and kWh.

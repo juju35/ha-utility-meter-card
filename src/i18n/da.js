@@ -40,4 +40,11 @@ export default {
   continuous_hours: "Alarm for konstant flow efter (t)",
   continuous_threshold: "Tærskel for konstant flow (L/t for vand)",
   abnormal_ratio: "Usædvanligt forbrug fra (× det normale, 0: fra)",
+  tab_days: "{d} dage",
+  sub_days: "Seneste {d} dage",
+  vs_days: "vs de foregående {d} dage",
+  prev_days: "Foregående {d} dage",
+  period_mode: "Perioder",
+  period_calendar: "Kalender: siden ugens, månedens eller årets start",
+  period_rolling: "Rullende: de seneste 7, 30 og 365 dage",
 };

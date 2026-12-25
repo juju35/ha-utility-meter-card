@@ -2,7 +2,7 @@
 // Helpers
 // ---------------------------------------------------------------------------
 import { SCENE_STYLES } from "./scene-banner.js";
-import { DEFAULT_LEAK, HOUR } from "./core.js";
+import { DEFAULT_LEAK, HOUR, ROLLING_DAYS } from "./core.js";
 import { STRINGS } from "./i18n/strings.js";
 
 export const esc = (v) =>
@@ -160,10 +160,12 @@ export const firstWeekday = (hass) => {
   }
 };
 
-export const periodStart = (kind, now, fw) =>
-  kind === "day" ? startOfDay(now) : kind === "week" ? startOfWeek(now, fw) : kind === "month" ? startOfMonth(now) : startOfYear(now);
-export const shiftPeriod = (kind, start, n) =>
-  kind === "day" ? addDays(start, n) : kind === "week" ? addDays(start, 7 * n) : kind === "month" ? startOfMonth(start, n) : startOfYear(start, n);
+// `rolling`: the week, the month and the year are the last 7, 30 and 365 days, today included.
+export const rollingDays = (kind, rolling) => (rolling && ROLLING_DAYS[kind]) || 0;
+export const periodStart = (kind, now, fw, rolling = false) =>
+  rollingDays(kind, rolling) ? addDays(startOfDay(now), 1 - rollingDays(kind, rolling)) : kind === "day" ? startOfDay(now) : kind === "week" ? startOfWeek(now, fw) : kind === "month" ? startOfMonth(now) : startOfYear(now);
+export const shiftPeriod = (kind, start, n, rolling = false) =>
+  rollingDays(kind, rolling) ? addDays(start, n * rollingDays(kind, rolling)) : kind === "day" ? addDays(start, n) : kind === "week" ? addDays(start, 7 * n) : kind === "month" ? startOfMonth(start, n) : startOfYear(start, n);
 
 // Statistics rows as { s, e, v }: start and end in ms, `change` as v. Home Assistant sends ms (2023.3+) or ISO strings.
 export const toMs = (x) => (typeof x === "number" ? (x < 1e11 ? x * 1000 : x) : Date.parse(x));
@@ -238,10 +240,11 @@ export const hasData = (stats, rows, from, to, now) =>
 
 // Current period so far and the previous one up to the same point: the same time elapsed since its start as the
 // current period's data covers (up to now with `live`, when the current value comes from a live helper), never past
-// the previous period's own end (31 March against February).
-export const periodValues = (stats, kind, now, fw, live = false) => {
-  const start = periodStart(kind, now, fw);
-  const prev = shiftPeriod(kind, start, -1);
+// the previous period's own end (31 March against February). A history that starts after the previous period did (give
+// or take its first row) has no value for it: two months of a year are not a year (`partial`).
+export const periodValues = (stats, kind, now, fw, live = false, rolling = false) => {
+  const start = periodStart(kind, now, fw, rolling);
+  const prev = shiftPeriod(kind, start, -1, rolling);
   const day = startOfDay(now);
   const today = todayOf(stats, now);
   const fine = kind === "day" && stats.hourly.length ? stats.hourly : stats.daily;
@@ -249,14 +252,16 @@ export const periodValues = (stats, kind, now, fw, live = false) => {
   const seen = kind === "day" ? hasData(stats, todayRows, day, Infinity, now) : anyFrom(stats.daily, start, day) || hasData(stats, todayRows, day, Infinity, now);
   const cur = !seen ? null : kind === "day" ? today : sumFrom(stats.daily, start, day) + today;
   const elapsed = (live ? now : coverageEnd(stats, now)) - start;
-  const has = elapsed > 0 && anyFrom(fine, prev, start);
-  return { cur, prev: has ? sumOverlap(fine, prev, Math.min(start, prev + elapsed)) : null, start };
+  const any = elapsed > 0 && anyFrom(fine, prev, start);
+  const partial = any && fine[0].s > (fine === stats.hourly ? prev + HOUR : addDays(prev, 1));
+  return { cur, prev: any && !partial ? sumOverlap(fine, prev, Math.min(start, prev + elapsed)) : null, start, partial };
 };
 
 // Bars of the history chart: the slots of the current period (hours, days or months) with the same slot of the
-// previous period. A slot still to come has no value (null).
-export const chartSlots = (stats, kind, now, fw) => {
-  const start = periodStart(kind, now, fw);
+// previous period. A slot still to come has no value (null). `rolling`: a bar per day, or twelve bars of 30 or 31 days
+// for the 365 days.
+export const chartSlots = (stats, kind, now, fw, rolling = false) => {
+  const start = periodStart(kind, now, fw, rolling);
   const day = startOfDay(now);
   const today = todayOf(stats, now);
   const todayRows = stats.hourly.length ? stats.hourly : stats.daily;
@@ -271,6 +276,15 @@ export const chartSlots = (stats, kind, now, fw) => {
       const value = from > now || !hasData(stats, stats.hourly, from, from + HOUR, now) ? null : sumFrom(stats.hourly, from, from + HOUR);
       const p = addDays(from, -1);
       slots.push({ from, to: from + HOUR, value, prev: past(stats.hourly, p, p + HOUR) });
+    }
+  } else if (rollingDays(kind, rolling)) {
+    const days = rollingDays(kind, rolling);
+    const bars = kind === "year" ? 12 : days;
+    const edge = (i) => Math.round((i * days) / bars);
+    for (let i = 0; i < bars; i++) {
+      const from = addDays(start, edge(i));
+      const to = addDays(start, edge(i + 1));
+      slots.push({ from, to, value: cur(from, to), prev: past(stats.daily, addDays(from, -days), addDays(to, -days)) });
     }
   } else if (kind === "week") {
     for (let i = 0; i < 7; i++) {

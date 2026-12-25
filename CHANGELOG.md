@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.12.0 - 2026-12-25
+
+### Features
+
+- `period_mode: rolling` turns the week, the month and the year into the last 7, 30 and 365 days, today included, against the same number of days before: tiles, costs, chart and mini card. The values then come from the long-term statistics, without the weekly, monthly and yearly utility_meter helpers. The default stays the calendar periods.
+
+### Fixes
+
+- No comparison any more with a previous period that the history only covers in part: a meter known for 14 months showed several hundred percent more than last year.
+- Mini card: a long comparison is cut at the edge of its column instead of running over the small chart.
+
 ## 1.11.0 - 2026-12-24
 
 ### Features

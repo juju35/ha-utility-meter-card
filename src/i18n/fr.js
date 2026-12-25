@@ -41,4 +41,11 @@ export default {
   continuous_hours: "Alerte d'écoulement continu après (h)",
   continuous_threshold: "Seuil d'écoulement continu (L/h pour l'eau)",
   abnormal_ratio: "Conso inhabituelle dès (× l'habituel, 0 : désactivé)",
+  tab_days: "{d} jours",
+  sub_days: "{d} derniers jours",
+  vs_days: "vs les {d} jours d'avant",
+  prev_days: "{d} jours d'avant",
+  period_mode: "Périodes",
+  period_calendar: "Calendaire : depuis le début de la semaine, du mois ou de l'année",
+  period_rolling: "Glissantes : les 7, 30 et 365 derniers jours",
 };

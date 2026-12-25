@@ -40,4 +40,11 @@ export default {
   continuous_hours: "Melding doorlopende stroming na (u)",
   continuous_threshold: "Drempel doorlopende stroming (L/u voor water)",
   abnormal_ratio: "Ongewoon verbruik vanaf (× gebruikelijk, 0: uit)",
+  tab_days: "{d} dagen",
+  sub_days: "Laatste {d} dagen",
+  vs_days: "vs vorige {d} dagen",
+  prev_days: "Vorige {d} dagen",
+  period_mode: "Periodes",
+  period_calendar: "Kalender: sinds het begin van de week, maand of het jaar",
+  period_rolling: "Glijdend: de laatste 7, 30 en 365 dagen",
 };

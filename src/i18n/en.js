@@ -139,4 +139,11 @@ export default {
   continuous_hours: "Continuous flow alert after (h)",
   continuous_threshold: "Continuous flow threshold (L/h for water)",
   abnormal_ratio: "Unusual use from (× the usual, 0: off)",
+  tab_days: "{d} days",
+  sub_days: "Last {d} days",
+  vs_days: "vs previous {d} days",
+  prev_days: "Previous {d} days",
+  period_mode: "Periods",
+  period_calendar: "Calendar: since the start of the week, month or year",
+  period_rolling: "Rolling: the last 7, 30 and 365 days",
 };
