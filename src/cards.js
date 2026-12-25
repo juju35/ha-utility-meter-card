@@ -573,7 +573,7 @@ export class UtilityMeterCard extends HTMLElement {
         if (stats) v.prev = periodValues(stats, p, now, fw, true).prev;
         v.cur = convert(num(um), uu, unit);
         const last = parseFloat(um.attributes.last_period);
-        if (v.prev === null && Number.isFinite(last)) v.prev = convert(last, uu, unit);
+        if (v.prev === null && !v.partial && Number.isFinite(last)) v.prev = convert(last, uu, unit);
       }
       periods[p] = { ...v, entity: utility[p] || id, from: periodStart(p, now, fw, rolling), to: Number.POSITIVE_INFINITY };
     }
@@ -1090,7 +1090,10 @@ export class UtilityMeterCard extends HTMLElement {
     const cost = this._cost(m, s.value, s.from, s.to);
     const rows = [row(this._t("consumption"), this._amount(m, s.value))];
     if (cost !== null) rows.push(row(this._t("cost"), this._money(cost)));
-    if (s.prev !== null) rows.push(row(this._tp("prev", period, prevKey), this._amount(m, s.prev)));
+    // Rolling: the bar of as many days before, named by its own dates (it is not the whole period before).
+    const d = this._days(period);
+    const before = d ? this._slotLabel(period, { from: addDays(s.from, -d), to: addDays(s.to, -d) }, true) : this._t(prevKey);
+    if (s.prev !== null) rows.push(row(before, this._amount(m, s.prev)));
     return `<div class="backdrop" data-action="popup_backdrop">
       <div class="modal" role="dialog" aria-modal="true" aria-label="${esc(this._slotLabel(period, s, true))}">
         <div class="msg">${esc(this._slotLabel(period, s, true))}</div>

@@ -1053,3 +1053,34 @@ test("period_mode: rolling names the days, reads two years back and leaves the c
   assert.match(mini(), />Last 30 days</);
   assert.match(mini(), /\.delta \{[^}]*max-width: 100%/);
 });
+
+test("no comparison with a previous period the history only covers in part", async () => {
+  const since = (day) => (msg) => {
+    const all = flat(0.001)(msg);
+    return Object.fromEntries(Object.entries(all).map(([id, rows]) => [id, rows.filter((r) => r.start >= Date.parse(day))]));
+  };
+  const prevs = async (config, day, st) => {
+    const { card } = await newCard(config, { stats: since(day), ...(st ? { st } : {}) });
+    return ["day", "week", "month", "year"].map((p) => card._m.periods[p].prev !== null);
+  };
+  for (const period_mode of ["calendar", "rolling"]) {
+    assert.deepEqual(await prevs({ period_mode }, "2025-09-12T00:00:00Z"), [true, true, true, false], period_mode);
+    assert.deepEqual(await prevs({ period_mode }, "2024-01-01T00:00:00Z"), [true, true, true, true], period_mode);
+  }
+  // Yesterday known from noon only; a first row one step late still counts.
+  assert.equal((await prevs({}, "2026-11-11T12:00:00Z"))[0], false);
+  assert.equal((await prevs({}, "2026-11-11T01:00:00Z"))[0], true);
+  // Nor with the last period of a helper as young as the history.
+  const st = clone(states);
+  st["sensor.um_y"] = { entity_id: "sensor.um_y", state: "8", attributes: { source: "sensor.water_meter", meter_period: "yearly", unit_of_measurement: "m³", last_period: "1" } };
+  assert.equal((await prevs({}, "2025-09-12T00:00:00Z", st))[3], false);
+});
+
+test("rolling: the details of a bar name the days it is compared with", async () => {
+  const { card } = await newCard({ period_mode: "rolling" });
+  card._popup = { period: "year", index: 11 };
+  assert.match(card._popupHtml(), /<span class="k">Oct 14, 2025 – Nov 12, 2025</);
+  card._popup = { period: "week", index: 6 };
+  assert.match(card._popupHtml(), /<span class="k">Thursday, November 5</);
+  assert.doesNotMatch(card._popupHtml(), /Previous 7 days/);
+});

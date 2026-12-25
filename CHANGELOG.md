@@ -8,6 +8,7 @@
 
 ### Fixes
 
+- No comparison any more with a previous period that the history only covers in part: a meter known for 14 months showed several hundred percent more than last year.
 - Mini card: a long comparison is cut at the edge of its column instead of running over the small chart.
 
 ## 1.11.0 - 2026-12-24

@@ -240,7 +240,8 @@ export const hasData = (stats, rows, from, to, now) =>
 
 // Current period so far and the previous one up to the same point: the same time elapsed since its start as the
 // current period's data covers (up to now with `live`, when the current value comes from a live helper), never past
-// the previous period's own end (31 March against February).
+// the previous period's own end (31 March against February). A history that starts after the previous period did (give
+// or take its first row) has no value for it: two months of a year are not a year (`partial`).
 export const periodValues = (stats, kind, now, fw, live = false, rolling = false) => {
   const start = periodStart(kind, now, fw, rolling);
   const prev = shiftPeriod(kind, start, -1, rolling);
@@ -251,8 +252,9 @@ export const periodValues = (stats, kind, now, fw, live = false, rolling = false
   const seen = kind === "day" ? hasData(stats, todayRows, day, Infinity, now) : anyFrom(stats.daily, start, day) || hasData(stats, todayRows, day, Infinity, now);
   const cur = !seen ? null : kind === "day" ? today : sumFrom(stats.daily, start, day) + today;
   const elapsed = (live ? now : coverageEnd(stats, now)) - start;
-  const has = elapsed > 0 && anyFrom(fine, prev, start);
-  return { cur, prev: has ? sumOverlap(fine, prev, Math.min(start, prev + elapsed)) : null, start };
+  const any = elapsed > 0 && anyFrom(fine, prev, start);
+  const partial = any && fine[0].s > (fine === stats.hourly ? prev + HOUR : addDays(prev, 1));
+  return { cur, prev: any && !partial ? sumOverlap(fine, prev, Math.min(start, prev + elapsed)) : null, start, partial };
 };
 
 // Bars of the history chart: the slots of the current period (hours, days or months) with the same slot of the
