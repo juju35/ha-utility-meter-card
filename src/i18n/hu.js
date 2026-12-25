@@ -40,4 +40,11 @@ export default {
   continuous_hours: "Folyamatos átfolyás riasztása (óra) után",
   continuous_threshold: "Folyamatos átfolyás küszöbe (L/h víznél)",
   abnormal_ratio: "Szokatlan fogyasztás ettől (× szokásos, 0: ki)",
+  tab_days: "{d} nap",
+  sub_days: "Az utolsó {d} nap",
+  vs_days: "az előző {d} naphoz képest",
+  prev_days: "Előző {d} nap",
+  period_mode: "Időszakok",
+  period_calendar: "Naptári: a hét, a hónap vagy az év eleje óta",
+  period_rolling: "Gördülő: az utolsó 7, 30 és 365 nap",
 };

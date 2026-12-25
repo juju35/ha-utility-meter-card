@@ -40,4 +40,11 @@ export default {
   continuous_hours: "Výstraha nepretržitého prietoku po (h)",
   continuous_threshold: "Prah nepretržitého prietoku (L/h pre vodu)",
   abnormal_ratio: "Nezvyčajná spotreba od (× obvyklej, 0: vyp.)",
+  tab_days: "{d} dní",
+  sub_days: "Posledných {d} dní",
+  vs_days: "oproti predchádzajúcim {d} dňom",
+  prev_days: "Predchádzajúcich {d} dní",
+  period_mode: "Obdobia",
+  period_calendar: "Kalendárne: od začiatku týždňa, mesiaca alebo roka",
+  period_rolling: "Kĺzavé: posledných 7, 30 a 365 dní",
 };

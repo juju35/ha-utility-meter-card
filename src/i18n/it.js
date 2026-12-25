@@ -40,4 +40,11 @@ export default {
   continuous_hours: "Avviso di flusso continuo dopo (h)",
   continuous_threshold: "Soglia di flusso continuo (L/h per l'acqua)",
   abnormal_ratio: "Consumo insolito da (× il solito, 0: no)",
+  tab_days: "{d} giorni",
+  sub_days: "Ultimi {d} giorni",
+  vs_days: "vs i {d} giorni precedenti",
+  prev_days: "{d} giorni precedenti",
+  period_mode: "Periodi",
+  period_calendar: "Calendario: dall'inizio della settimana, del mese o dell'anno",
+  period_rolling: "Mobili: gli ultimi 7, 30 e 365 giorni",
 };

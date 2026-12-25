@@ -40,4 +40,11 @@ export default {
   continuous_hours: "Alarm ciągłego przepływu po (h)",
   continuous_threshold: "Próg ciągłego przepływu (L/h dla wody)",
   abnormal_ratio: "Nietypowe zużycie od (× zwykłego, 0: wył.)",
+  tab_days: "{d} dni",
+  sub_days: "Ostatnie {d} dni",
+  vs_days: "vs poprzednie {d} dni",
+  prev_days: "Poprzednie {d} dni",
+  period_mode: "Okresy",
+  period_calendar: "Kalendarzowe: od początku tygodnia, miesiąca lub roku",
+  period_rolling: "Kroczące: ostatnie 7, 30 i 365 dni",
 };

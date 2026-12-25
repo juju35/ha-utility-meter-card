@@ -40,4 +40,11 @@ export default {
   continuous_hours: "Alertă de debit continuu după (h)",
   continuous_threshold: "Prag de debit continuu (L/h pentru apă)",
   abnormal_ratio: "Consum neobișnuit de la (× obișnuitul, 0: oprit)",
+  tab_days: "{d} zile",
+  sub_days: "Ultimele {d} zile",
+  vs_days: "vs cele {d} zile anterioare",
+  prev_days: "Cele {d} zile anterioare",
+  period_mode: "Perioade",
+  period_calendar: "Calendaristice: de la începutul săptămânii, lunii sau anului",
+  period_rolling: "Glisante: ultimele 7, 30 și 365 de zile",
 };

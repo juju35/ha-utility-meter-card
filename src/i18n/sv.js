@@ -40,4 +40,11 @@ export default {
   continuous_hours: "Larm för konstant flöde efter (h)",
   continuous_threshold: "Tröskel för konstant flöde (L/h för vatten)",
   abnormal_ratio: "Ovanlig förbrukning från (× det vanliga, 0: av)",
+  tab_days: "{d} dagar",
+  sub_days: "Senaste {d} dagarna",
+  vs_days: "jämfört med de {d} dagarna före",
+  prev_days: "De {d} dagarna före",
+  period_mode: "Perioder",
+  period_calendar: "Kalender: sedan veckans, månadens eller årets början",
+  period_rolling: "Rullande: de senaste 7, 30 och 365 dagarna",
 };

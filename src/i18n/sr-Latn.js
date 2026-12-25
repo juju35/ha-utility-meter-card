@@ -40,4 +40,11 @@ export default {
   continuous_hours: "Upozorenje o neprekidnom protoku posle (h)",
   continuous_threshold: "Prag neprekidnog protoka (L/h za vodu)",
   abnormal_ratio: "Neobična potrošnja od (× uobičajenog, 0: isključeno)",
+  tab_days: "{d} dana",
+  sub_days: "Poslednjih {d} dana",
+  vs_days: "u odnosu na prethodnih {d} dana",
+  prev_days: "Prethodnih {d} dana",
+  period_mode: "Periodi",
+  period_calendar: "Kalendarski: od početka nedelje, meseca ili godine",
+  period_rolling: "Klizni: poslednjih 7, 30 i 365 dana",
 };

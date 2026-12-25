@@ -40,4 +40,11 @@ export default {
   continuous_hours: "Nepārtrauktas plūsmas brīdinājums pēc (h)",
   continuous_threshold: "Nepārtrauktas plūsmas slieksnis (L/h ūdenim)",
   abnormal_ratio: "Neparasts patēriņš no (× parastā, 0: izsl.)",
+  tab_days: "{d} dienas",
+  sub_days: "Pēdējās {d} dienas",
+  vs_days: "pret iepriekšējām {d} dienām",
+  prev_days: "Iepriekšējās {d} dienas",
+  period_mode: "Periodi",
+  period_calendar: "Kalendāra: kopš nedēļas, mēneša vai gada sākuma",
+  period_rolling: "Slīdošie: pēdējās 7, 30 un 365 dienas",
 };

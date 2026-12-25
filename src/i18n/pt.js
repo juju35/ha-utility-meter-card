@@ -40,4 +40,11 @@ export default {
   continuous_hours: "Alerta de fluxo contínuo após (h)",
   continuous_threshold: "Limiar de fluxo contínuo (L/h para a água)",
   abnormal_ratio: "Consumo invulgar a partir de (× o habitual, 0: não)",
+  tab_days: "{d} dias",
+  sub_days: "Últimos {d} dias",
+  vs_days: "vs os {d} dias anteriores",
+  prev_days: "{d} dias anteriores",
+  period_mode: "Períodos",
+  period_calendar: "Calendário: desde o início da semana, do mês ou do ano",
+  period_rolling: "Móveis: os últimos 7, 30 e 365 dias",
 };

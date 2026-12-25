@@ -44,7 +44,7 @@ The cards work on top of the meters you already have — a pulse counter, [Linky
 - Water, gas and electricity meters, the kind of meter read from the sensor's device class, else from its unit (kWh → electricity, for a Modbus or template sensor without device class), or forced with `meter_type`
 - **Electricity meter** drawn three ways (`picture_style`): a `digital` smart meter (its mains LED and a live power bar), the classic `disc` meter (an aluminium disc that spins the faster the more is drawn), or a `submeter` clamped on a wire (the current runs along the wire) — `auto` picks the sub-meter when a power sensor is set, else the digital meter. Live power (W) shows next to the index; above the `daily_limit` the meter pulses red
 - **Index** of the meter, in its unit, with the meter's usual digits (three decimals for m³)
-- **Consumption** of today, this week, this month and this year, from the long-term statistics, or live from a utility_meter helper fed by the meter when there is one
+- **Consumption** of today, this week, this month and this year (or the last 7, 30 and 365 days with `period_mode: rolling`), from the long-term statistics, or live from a utility_meter helper fed by the meter when there is one
 - **Comparison with the previous period at the same point**: today until now against yesterday until the same hour, this month so far against the same time elapsed last month… as a percentage, orange when it goes up, green when it goes down
 - **History chart** of the day (hours), the week (days), the month (days) or the year (months), each bar in front of the same slot of the previous period, with the average; a click on a bar opens its details (consumption, cost, previous period) in a popup at the top of the card
 - **Cost** (optional): a fixed price or a price entity, per m³ or per kWh — electricity is priced per kWh by default — with a conversion factor for gas meters counting m³, fixed (`conversion_factor`) or from a live sensor (`conversion_factor_entity`, the daily factor GRDF publishes) — in Home Assistant's currency or your own; or a price **per tier** of the month's consumption (`price_tiers`: 0-120 kWh at one price, the next ones at another), for a scale that rises with use
@@ -250,6 +250,7 @@ daily_limit: 5                       # kWh today above this → "High usage", th
 | `show_comparison` | both | `true` | Percentage against the previous period at the same point |
 | `show_chart` | both | `true` | History chart (the last days on the mini card) |
 | `chart_period` | both | `week` | Chart shown first: `day`, `week`, `month` or `year` (the tabs switch it) |
+| `period_mode` | both | `calendar` | `calendar`: this week, this month and this year; `rolling`: the last 7, 30 and 365 days, today included, against the same number of days before (see [Statistics](#statistics)). The day stays today |
 | `collapsed` | both | `[night]` | Sections folded by default, among `consumption`, `history` and `night` (`[]` to unfold everything). Click a section title (or Tab to it and press Enter or Space) to fold or unfold it; a click elsewhere folds them back |
 | `liters` | both | `true` | Water in m³ or L: amounts below 1 m³ in liters, from 1000 L in m³; `false` keeps the sensor's unit |
 | `show_cost` | both | `true` | Show the cost when a price is set |
@@ -389,6 +390,8 @@ The full card at 238 px (the tiles take one column, the picture shrinks) and the
 The card asks Home Assistant for the long-term statistics of the meter (`recorder/statistics_during_period`, the `change` of each period): hourly from two days back (today, yesterday and last night) and daily from the 1st of January of last year (the weeks, months and years and the previous ones). The statistics come in the sensor's unit (an imported statistic kept in another unit of the same kind is converted by Home Assistant). Home Assistant compiles them once an hour, so the card asks again a minute into each hour and every 10 minutes (imported statistics come at any time), the daily ones at most once an hour; cards showing the same meter share the answer. Days and weeks follow the browser's time zone (the server's daily rows are placed on the browser's days) and Home Assistant's first day of the week (the language's when set to automatic).
 
 A utility_meter helper fed by the meter (its `source` attribute) gives the live value of its period instead of the statistics; without statistics, its `last_period` attribute is the comparison. A weekly helper starts on Monday, so it is only picked on its own when the week does too (`week_entity` picks it anyway).
+
+With `period_mode: rolling`, the week, the month and the year become the last 7, 30 and 365 days, today included, against the same number of days before. Their charts show a bar per day, or twelve bars of 30 or 31 days for the 365 days. A utility_meter helper counts from the start of its calendar period, so `week_entity`, `month_entity`, `year_entity` and the helpers found on their own are not used in this mode: the values come from the long-term statistics. The daily one still gives today.
 
 ### Comparison
 

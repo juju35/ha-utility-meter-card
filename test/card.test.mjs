@@ -994,3 +994,62 @@ test("eight days of hourly statistics only for a water meter watched for leaks",
   assert.equal(await start({ entity: "sensor.gas_meter" }), "2026-11-10T00:00:00.000Z");
   assert.equal(await start({ leak_detection: false }), "2026-11-10T00:00:00.000Z");
 });
+
+// Rolling periods: the last 7, 30 and 365 days, today included.
+const rollingStats = () => {
+  const get = flat(0.001);
+  return {
+    hourly: um.statRows(get({ start_time: "2026-11-10T00:00:00Z", end_time: NOW, period: "hour" })["sensor.water_meter"]),
+    daily: um.statRows(get({ start_time: "2024-11-01T00:00:00Z", end_time: NOW, period: "day" })["sensor.water_meter"], true),
+  };
+};
+const isoDay = (ms) => new Date(ms).toISOString().slice(0, 10);
+
+test("rolling periods: today and the days before it, against as many days before", () => {
+  const stats = rollingStats();
+  const get = (kind) => um.periodValues(stats, kind, now, 1, false, true);
+  assert.deepEqual(["day", "week", "month", "year"].map((k) => isoDay(get(k).start)), ["2026-11-12", "2026-11-06", "2026-10-14", "2025-11-13"]);
+  for (const [kind, days] of [["day", 1], ["week", 7], ["month", 30], ["year", 365]]) {
+    const v = get(kind);
+    // The days before today, and today until 14:30.
+    assert.equal(Math.round(v.cur * 10000) / 10, (days - 1) * 24 + 14.5, kind);
+    assert.ok(Math.abs(v.cur - v.prev) < 1e-9, `${kind}: the same time elapsed before`);
+  }
+});
+
+test("rolling chart: a bar per day, twelve for the 365 days, adding up to the period", () => {
+  const stats = rollingStats();
+  for (const [kind, bars, days] of [["week", 7, 7], ["month", 30, 30], ["year", 12, 365]]) {
+    const slots = um.chartSlots(stats, kind, now, 1, true);
+    assert.equal(slots.length, bars);
+    assert.ok(slots.every((s, i) => i === 0 || s.from === slots[i - 1].to), `${kind}: no gap`);
+    assert.equal(isoDay(slots.at(-1).to), "2026-11-13", "today is the last bar");
+    assert.ok(slots.every((s) => s.value !== null && s.prev !== null));
+    const sum = (k) => slots.reduce((a, s) => a + s[k], 0);
+    assert.ok(Math.abs(sum("value") - um.periodValues(stats, kind, now, 1, false, true).cur) < 1e-9);
+    assert.ok(Math.abs(sum("prev") - days * 0.024) < 1e-9, `${kind}: every day before, once`);
+  }
+});
+
+test("period_mode: rolling names the days, reads two years back and leaves the calendar helpers", async () => {
+  const st = clone(states);
+  const helper = (period, value) => ({ entity_id: `sensor.um_${period}`, state: value, attributes: { source: "sensor.water_meter", meter_period: period, unit_of_measurement: "m³" } });
+  for (const [p, v] of [["daily", "7.777"], ["weekly", "8.888"], ["monthly", "9.999"]]) st[`sensor.um_${p}`] = helper(p, v);
+  const { card, hass, html } = await newCard({ period_mode: "rolling", month_entity: "sensor.um_monthly", chart_period: "year" }, { st });
+  assert.deepEqual(plain(card._utility()), { day: "sensor.um_daily" });
+  assert.match(html(), />Last 7 days</);
+  assert.match(html(), /vs previous 30 days/);
+  assert.deepEqual([...html().matchAll(/data-action="tab"[^>]*>([^<]*)/g)].map((x) => x[1]), ["Day", "7 days", "30 days", "365 days"]);
+  assert.match(html(), /<i class="l-cur"><\/i>Last 365 days<.*<i class="l-prev"><\/i>Previous 365 days</);
+  assert.match(html(), /aria-label="Oct 14, 2026 – Nov 12, 2026: /);
+  const daily = hass.calls.map((c) => c[1]).find((m) => m.period === "day");
+  assert.equal(isoDay(Date.parse(daily.start_time)), "2024-11-13");
+  // The calendar periods, the default, keep their helpers and their names.
+  const { card: calendar, html: h } = await newCard({}, { st });
+  assert.deepEqual(Object.keys(calendar._utility()).sort(), ["day", "month", "week"]);
+  assert.match(h(), />This week</);
+  assert.doesNotMatch(h(), /Last 7 days/);
+  const { html: mini } = await newCard({ period_mode: "rolling" }, { st, Card: um.MiniCard });
+  assert.match(mini(), />Last 30 days</);
+  assert.match(mini(), /\.delta \{[^}]*max-width: 100%/);
+});

@@ -15,6 +15,8 @@ export const HOUR = 3600000;
 export const REFETCH_MS = 10 * 60000;
 export const MIN_REFETCH_MS = 60000;
 export const PERIODS = ["day", "week", "month", "year"];
+// The days of the week, the month and the year with `period_mode: rolling`: today and the days before it.
+export const ROLLING_DAYS = { week: 7, month: 30, year: 365 };
 export const DEFAULT_COLLAPSED = ["night"];
 export const SECTIONS = ["consumption", "history", "night"];
 export const DEFAULT_LEAK = { start: "01:00", end: "05:00", water: 2, gas: 0.05, electricity: 0.3 };

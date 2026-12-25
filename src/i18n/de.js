@@ -40,4 +40,11 @@ export default {
   continuous_hours: "Dauerfluss-Alarm nach (h)",
   continuous_threshold: "Dauerfluss-Schwelle (L/h für Wasser)",
   abnormal_ratio: "Ungewöhnlicher Verbrauch ab (× üblich, 0: aus)",
+  tab_days: "{d} Tage",
+  sub_days: "Letzte {d} Tage",
+  vs_days: "vs. vorherige {d} Tage",
+  prev_days: "Vorherige {d} Tage",
+  period_mode: "Zeiträume",
+  period_calendar: "Kalender: seit Beginn der Woche, des Monats oder des Jahres",
+  period_rolling: "Gleitend: die letzten 7, 30 und 365 Tage",
 };
