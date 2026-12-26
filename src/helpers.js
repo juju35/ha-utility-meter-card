@@ -144,7 +144,7 @@ export const startOfMonth = (ms, n = 0) => {
 export const startOfYear = (ms, n = 0) => new Date(new Date(ms).getFullYear() + n, 0, 1).getTime();
 export const startOfWeek = (ms, firstDay = 1) => {
   const day = startOfDay(ms);
-  return addDays(day, -((new Date(day).getDay() - firstDay + 7) % 7));
+  return startOfDay(addDays(day, -((new Date(day).getDay() - firstDay + 7) % 7)));
 };
 export const FIRST_WEEKDAY = { sunday: 0, monday: 1, tuesday: 2, wednesday: 3, thursday: 4, friday: 5, saturday: 6 };
 // Home Assistant's first day of the week; "language" (its default) follows the locale (Sunday for en-US…).
@@ -163,25 +163,36 @@ export const firstWeekday = (hass) => {
 // `rolling`: the week, the month and the year are the last 7, 30 and 365 days, today included.
 export const rollingDays = (kind, rolling) => (rolling && ROLLING_DAYS[kind]) || 0;
 export const periodStart = (kind, now, fw, rolling = false) =>
-  rollingDays(kind, rolling) ? addDays(startOfDay(now), 1 - rollingDays(kind, rolling)) : kind === "day" ? startOfDay(now) : kind === "week" ? startOfWeek(now, fw) : kind === "month" ? startOfMonth(now) : startOfYear(now);
+  rollingDays(kind, rolling) ? startOfDay(addDays(startOfDay(now), 1 - rollingDays(kind, rolling))) : kind === "day" ? startOfDay(now) : kind === "week" ? startOfWeek(now, fw) : kind === "month" ? startOfMonth(now) : startOfYear(now);
 export const shiftPeriod = (kind, start, n, rolling = false) =>
-  rollingDays(kind, rolling) ? addDays(start, n * rollingDays(kind, rolling)) : kind === "day" ? addDays(start, n) : kind === "week" ? addDays(start, 7 * n) : kind === "month" ? startOfMonth(start, n) : startOfYear(start, n);
+  rollingDays(kind, rolling) ? startOfDay(addDays(start, n * rollingDays(kind, rolling))) : kind === "day" ? startOfDay(addDays(start, n)) : kind === "week" ? startOfDay(addDays(start, 7 * n)) : kind === "month" ? startOfMonth(start, n) : startOfYear(start, n);
 
 // Statistics rows as { s, e, v }: start and end in ms, `change` as v. Home Assistant sends ms (2023.3+) or ISO strings.
 export const toMs = (x) => (typeof x === "number" ? (x < 1e11 ? x * 1000 : x) : Date.parse(x));
-// `daily`: Home Assistant cuts days at the server's midnight; each daily row is moved to the browser's day holding its
-// middle, so that days, weeks and months stay right when the browser is in another time zone than the server.
-export const statRows = (list, daily = false) =>
-  (Array.isArray(list) ? list : [])
-    .map((r) => ({ s: toMs(r.start), e: toMs(r.end), v: r.change === null || r.change === undefined ? Number.NaN : Number(r.change) }))
+// `daily`: Home Assistant cuts days at the server's midnight; the last daily row is moved to the browser's day holding its
+// middle and the others follow, one day apart, so that days, weeks and months stay right when the browser is in another
+// time zone than the server, and none is left empty when the clocks of one of them change. `since`: the first day a row
+// accounts for, when the meter's reading (`state`) shows that it caught up with the days before it, an outage of Home
+// Assistant: it went up by just what the row counts.
+export const statRows = (list, daily = false) => {
+  const rows = (Array.isArray(list) ? list : [])
+    .map((r) => ({ s: toMs(r.start), e: toMs(r.end), v: r.change === null || r.change === undefined ? Number.NaN : Number(r.change), state: r.state ?? null }))
     .filter((r) => Number.isFinite(r.s) && Number.isFinite(r.v))
-    .map((r) => {
-      const e = Number.isFinite(r.e) && r.e > r.s ? r.e : r.s + (daily ? 24 * HOUR : HOUR);
-      if (!daily) return { ...r, e };
-      const s = startOfDay((r.s + e) / 2);
-      return { ...r, s, e: addDays(s, 1) };
-    })
-    .sort((a, b) => a.s - b.s);
+    .map(({ state, ...r }) => ({ row: { ...r, e: Number.isFinite(r.e) && r.e > r.s ? r.e : r.s + (daily ? 24 * HOUR : HOUR) }, state }))
+    .sort((a, b) => a.row.s - b.row.s);
+  if (!daily || !rows.length) return rows.map((r) => r.row);
+  const last = rows.at(-1).row;
+  const anchor = startOfDay((last.s + last.e) / 2);
+  const out = rows.map(({ row }) => {
+    const s = startOfDay(addDays(anchor, -Math.round((last.s - row.s) / (24 * HOUR))));
+    return { ...row, s, e: startOfDay(addDays(s, 1)) };
+  });
+  for (let i = 1; i < out.length; i++) {
+    const [a, b] = [rows[i - 1].state, rows[i].state];
+    if (out[i].s > out[i - 1].e && a !== null && b !== null && Math.abs(b - a - out[i].v) <= 1e-6 * Math.max(1, Math.abs(b))) out[i].since = out[i - 1].e;
+  }
+  return out;
+};
 
 // End of the data the statistics hold: the last hourly row (a day for an import of daily values at midnight, as
 // Suez's or Gazpar's), else the last daily row, never after now. Hourly statistics are compiled after each hour and
@@ -238,18 +249,44 @@ export const STAT_GRACE = 1.5 * HOUR;
 export const hasData = (stats, rows, from, to, now) =>
   anyFrom(rows, from, to) || (now - from < STAT_GRACE && from <= now && coverageEnd(stats, now) >= from);
 
-// Too many days of [from, to) without any row: more than one in a hundred, so a single one of a week or a month, but not
-// one of a whole year, which hardly moves its total. A day at 0 has a row: it is not missing. `startOfDay`: where the
-// clocks change at midnight, that day starts at 01:00 and the next ones do not.
-export const missingDays = (rows, from, to) => {
-  const known = new Set(rows.map((r) => r.s));
-  let days = 0;
-  let missing = 0;
-  for (let d = startOfDay(from); d < to; d = startOfDay(addDays(d, 1))) {
-    days++;
-    if (!known.has(d)) missing++;
+// The days from `from` to `to`. `startOfDay`: where the clocks change at midnight, that day starts at 01:00 and the next
+// ones do not.
+const daysOf = (from, to) => {
+  const days = [];
+  for (let d = startOfDay(from); d < to; d = startOfDay(addDays(d, 1))) days.push(d);
+  return days;
+};
+
+// Too many days of [from, to) whose use is not in the rows from `from` to `until`: more than one in a hundred, so a single
+// one of a week or a month, but not one of a whole year, which hardly moves its total. A day at 0 has a row: it is not
+// missing, nor is one that a later row caught up with (`since`). A row that caught up with days before `from` counts
+// too much: those days are as wrong as missing ones.
+export const missingDays = (rows, from, to, until = to) => {
+  const known = new Set();
+  let extra = 0;
+  for (const r of rows) {
+    if (r.s < from || r.s >= until) continue;
+    // Cut before its end, a row that caught up says nothing of the days before it.
+    if (r.since !== undefined) {
+      if (r.e <= until) for (const d of daysOf(Math.max(r.since, from), r.s)) known.add(d);
+      extra += daysOf(r.since, from).length;
+    }
+    known.add(r.s);
   }
-  return missing * 100 > days;
+  const days = daysOf(from, to);
+  return (days.filter((d) => !known.has(d)).length + extra) * 100 > days.length;
+};
+
+// A source read every few days (a reading a week): most of its rows are two days apart or more.
+const isSparse = (rows) => {
+  const steps = rows.slice(1).map((r, i) => r.s - rows[i].s);
+  return steps.length > 1 && steps.filter((d) => d > 36 * HOUR).length * 2 > steps.length;
+};
+// Its periods compare when they hold as many readings, within one in a hundred.
+const sameReadings = (rows, prev, end, start) => {
+  const a = rows.filter((r) => r.s >= prev && r.s < end).length;
+  const b = rows.filter((r) => r.s >= start).length;
+  return a > 0 && Math.abs(a - b) * 100 <= Math.max(a, b);
 };
 
 // Current period so far and the previous one up to the same point: the same time elapsed since its start as the
@@ -269,7 +306,10 @@ export const periodValues = (stats, kind, now, fw, live = false, rolling = false
   const elapsed = (live ? now : coverageEnd(stats, now)) - start;
   const any = elapsed > 0 && anyFrom(fine, prev, start);
   const end = Math.min(start, prev + elapsed);
-  const gaps = () => missingDays(stats.daily, prev, end) || (!live && missingDays(stats.daily, start, Math.min(day, start + elapsed)));
+  const gaps = () =>
+    !live && isSparse(stats.daily)
+      ? !sameReadings(stats.daily, prev, end, start)
+      : missingDays(stats.daily, prev, end) || (!live && missingDays(stats.daily, start, Math.min(day, start + elapsed), startOfDay(addDays(day, 1))));
   const partial = any && (kind === "day" ? fine[0].s > (fine === stats.hourly ? prev + HOUR : addDays(prev, 1)) : gaps());
   return { cur, prev: any && !partial ? sumOverlap(fine, prev, end) : null, start, partial };
 };

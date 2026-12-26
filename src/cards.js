@@ -360,6 +360,9 @@ export class UtilityMeterCard extends HTMLElement {
     const end = new Date((Math.floor(now / HOUR) + 2) * HOUR).toISOString();
     const get = async (period, start) => {
       const msg = { type: "recorder/statistics_during_period", start_time: new Date(start).toISOString(), end_time: end, statistic_ids: period === "hour" && ref && ref !== id ? [id, ref] : [id], period, types: ["change"] };
+      // The reading of a sensor's own statistics tells whether a day after an outage counts the days before it. Not the one
+      // of a sensor that adds up a power itself: nothing is added while Home Assistant is off.
+      if (period === "day" && !id.includes(":") && !["integration", "powercalc"].includes(this._hass.entities?.[id]?.platform)) msg.types.push("state");
       try {
         // In the sensor's unit (an imported statistic may be kept in another unit of the same kind).
         return await sharedWS(this._hass, cls ? { ...msg, units: { [cls]: unit } } : msg);

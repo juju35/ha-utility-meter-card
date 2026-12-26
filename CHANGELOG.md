@@ -4,7 +4,8 @@
 
 ### Fixes
 
-- No comparison any more when days are missing from the statistics of the week, the month or the year, or of the period before it: a missing day read as a rise or a fall (#62). Real zeros still count, and a missing day or two do not hide the comparison of a whole year.
+- No comparison any more when days are missing from the statistics of the week, the month or the year, or of the period before it: a missing day read as a rise or a fall (#62). Real zeros still count, a day or two do not hide the comparison of a whole year, and days that Home Assistant was off are not missing when the meter kept counting.
+- A browser about twelve hours away from the server no longer leaves a day empty, or puts two on the same one, when the clocks change.
 
 ## 1.12.0 - 2026-12-25
 
