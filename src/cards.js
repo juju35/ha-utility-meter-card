@@ -570,7 +570,11 @@ export class UtilityMeterCard extends HTMLElement {
       if (valid(um)) {
         const uu = um.attributes.unit_of_measurement || unit;
         // A live helper counts up to now: the previous period is taken up to now too.
-        if (stats) v.prev = periodValues(stats, p, now, fw, true).prev;
+        if (stats) {
+          const live = periodValues(stats, p, now, fw, true);
+          v.prev = live.prev;
+          v.partial = live.partial;
+        }
         v.cur = convert(num(um), uu, unit);
         const last = parseFloat(um.attributes.last_period);
         if (v.prev === null && !v.partial && Number.isFinite(last)) v.prev = convert(last, uu, unit);

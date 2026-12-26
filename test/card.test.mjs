@@ -1017,6 +1017,48 @@ test("rolling periods: today and the days before it, against as many days before
   }
 });
 
+test("a day missing from either period: no comparison, a day at 0 still counts", () => {
+  // 10 kWh a day from the 13th to the 25th of January, read on the 26th at midnight (#62).
+  const now = new Date(2026, 0, 26).getTime();
+  const read = (skip = [], zero = [], live = false) => {
+    const rows = [];
+    for (let d = 13; d <= 25; d++) if (!skip.includes(d)) rows.push({ start: new Date(2026, 0, d).getTime(), end: new Date(2026, 0, d + 1).getTime(), change: zero.includes(d) ? 0 : 10 });
+    const { cur, prev, partial } = um.periodValues({ hourly: [], daily: um.statRows(rows, true) }, "week", now, 1, live, true);
+    return [cur, prev, partial];
+  };
+  assert.deepEqual(read(), [60, 60, false]);
+  assert.deepEqual(read([16]), [60, null, true]);
+  assert.deepEqual(read([13]), [60, null, true], "the first day too");
+  assert.deepEqual(read([23]), [50, null, true]);
+  assert.deepEqual(read([], [23]), [50, 60, false], "a real zero");
+  assert.deepEqual(read([], [16]), [60, 50, false]);
+  // Days not published yet are not missing: both periods stop at the last one.
+  assert.deepEqual(read([24, 25]), [40, 40, false]);
+  // A live helper has counted the current period whole.
+  assert.equal(read([23], [], true)[2], false);
+  assert.equal(read([16], [], true)[2], true);
+});
+
+test("missing days: calendar periods too, but not one of a whole year", () => {
+  const now = new Date(2026, 11, 20).getTime();
+  const read = (kind, ...skip) => {
+    const out = skip.map(([y, m, d]) => new Date(y, m - 1, d).getTime());
+    const rows = [];
+    for (let i = 0; ; i++) {
+      const s = new Date(2025, 0, 1 + i).getTime();
+      if (s >= now) break;
+      if (!out.includes(s)) rows.push({ start: s, end: new Date(2025, 0, 2 + i).getTime(), change: 1 });
+    }
+    return um.periodValues({ hourly: [], daily: um.statRows(rows, true) }, kind, now, 1).partial;
+  };
+  assert.equal(read("month"), false);
+  assert.equal(read("month", [2026, 12, 5]), true);
+  assert.equal(read("month", [2026, 11, 5]), true);
+  assert.equal(read("month", [2026, 11, 25]), false, "past the point compared");
+  assert.equal(read("year", [2026, 11, 5]), false);
+  assert.equal(read("year", [2025, 5, 1], [2025, 5, 2], [2025, 5, 3], [2025, 5, 4]), true);
+});
+
 test("rolling chart: a bar per day, twelve for the 365 days, adding up to the period", () => {
   const stats = rollingStats();
   for (const [kind, bars, days] of [["week", 7, 7], ["month", 30, 30], ["year", 12, 365]]) {

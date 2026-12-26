@@ -238,10 +238,24 @@ export const STAT_GRACE = 1.5 * HOUR;
 export const hasData = (stats, rows, from, to, now) =>
   anyFrom(rows, from, to) || (now - from < STAT_GRACE && from <= now && coverageEnd(stats, now) >= from);
 
+// Too many days of [from, to) without any row: more than one in a hundred, so a single one of a week or a month, but not
+// one of a whole year, which hardly moves its total. A day at 0 has a row: it is not missing.
+export const missingDays = (rows, from, to) => {
+  const known = new Set(rows.map((r) => r.s));
+  let days = 0;
+  let missing = 0;
+  for (let d = from; d < to; d = addDays(d, 1)) {
+    days++;
+    if (!known.has(d)) missing++;
+  }
+  return missing * 100 > days;
+};
+
 // Current period so far and the previous one up to the same point: the same time elapsed since its start as the
 // current period's data covers (up to now with `live`, when the current value comes from a live helper), never past
-// the previous period's own end (31 March against February). A history that starts after the previous period did (give
-// or take its first row) has no value for it: two months of a year are not a year (`partial`).
+// the previous period's own end (31 March against February). A history that starts after the previous period did, or
+// that misses days on either side, has no value for it: two months of a year are not a year, six days are not a week
+// (`partial`). A live helper has counted the current period whole: only the previous one is checked.
 export const periodValues = (stats, kind, now, fw, live = false, rolling = false) => {
   const start = periodStart(kind, now, fw, rolling);
   const prev = shiftPeriod(kind, start, -1, rolling);
@@ -253,8 +267,10 @@ export const periodValues = (stats, kind, now, fw, live = false, rolling = false
   const cur = !seen ? null : kind === "day" ? today : sumFrom(stats.daily, start, day) + today;
   const elapsed = (live ? now : coverageEnd(stats, now)) - start;
   const any = elapsed > 0 && anyFrom(fine, prev, start);
-  const partial = any && fine[0].s > (fine === stats.hourly ? prev + HOUR : addDays(prev, 1));
-  return { cur, prev: any && !partial ? sumOverlap(fine, prev, Math.min(start, prev + elapsed)) : null, start, partial };
+  const end = Math.min(start, prev + elapsed);
+  const gaps = () => missingDays(stats.daily, prev, end) || (!live && missingDays(stats.daily, start, Math.min(day, start + elapsed)));
+  const partial = any && (kind === "day" ? fine[0].s > (fine === stats.hourly ? prev + HOUR : addDays(prev, 1)) : gaps());
+  return { cur, prev: any && !partial ? sumOverlap(fine, prev, end) : null, start, partial };
 };
 
 // Bars of the history chart: the slots of the current period (hours, days or months) with the same slot of the
