@@ -1059,6 +1059,45 @@ test("missing days: calendar periods too, but not one of a whole year", () => {
   assert.equal(read("year", [2025, 5, 1], [2025, 5, 2], [2025, 5, 3], [2025, 5, 4]), true);
 });
 
+test("missing days: none is made up when the clocks change", () => {
+  const tz = process.env.TZ;
+  const read = (zone, at, skip) => {
+    process.env.TZ = zone;
+    const rows = [];
+    for (let i = 0; i < 1100; i++) {
+      const [start, end] = [i, i + 1].map((d) => new Date(2024, 0, 1 + d).getTime());
+      if (i !== skip) rows.push({ start, end, change: 1 });
+    }
+    const t = new Date(...at).getTime();
+    const stats = { hourly: [], daily: um.statRows(rows, true).filter((r) => r.s < t) };
+    return ["week", "month", "year"].map((kind) => um.periodValues(stats, kind, t, 1, false, true).partial);
+  };
+  try {
+    // Midnight does not exist on 6 September 2026 in Santiago, nor on 24 April 2026 in Cairo.
+    assert.deepEqual(read("America/Santiago", [2026, 8, 10, 14]), [false, false, false]);
+    assert.deepEqual(read("Africa/Cairo", [2026, 3, 28, 14]), [false, false, false]);
+    // A day really missing is still seen: 8 September 2026.
+    assert.deepEqual(read("America/Santiago", [2026, 8, 10, 14], 981), [true, true, false]);
+  } finally {
+    process.env.TZ = tz;
+  }
+});
+
+test("a live helper: no fall back on its whole last period when a day is missing from the previous one", async () => {
+  // Statistics a day late (up to Wednesday), last week's Thursday missing: seen only up to now, as the helper counts.
+  const missing = new Date(2026, 10, 5).getTime();
+  const stats = (msg) => {
+    const out = flat(1)(msg);
+    for (const id of Object.keys(out)) out[id] = out[id].filter((r) => r.start < new Date(2026, 10, 12).getTime() && !(r.start >= missing && r.start < missing + 24 * HOUR));
+    return out;
+  };
+  const st = clone(states);
+  st["sensor.um_week"] = { entity_id: "sensor.um_week", state: "90", attributes: { unit_of_measurement: st["sensor.water_meter"].attributes.unit_of_measurement, last_period: "150" } };
+  const { card } = await newCard({ week_entity: "sensor.um_week" }, { st, stats });
+  const { cur, prev, partial } = card._model().periods.week;
+  assert.deepEqual([cur, prev, partial], [90, null, true]);
+});
+
 test("rolling chart: a bar per day, twelve for the 365 days, adding up to the period", () => {
   const stats = rollingStats();
   for (const [kind, bars, days] of [["week", 7, 7], ["month", 30, 30], ["year", 12, 365]]) {

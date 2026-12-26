@@ -239,12 +239,13 @@ export const hasData = (stats, rows, from, to, now) =>
   anyFrom(rows, from, to) || (now - from < STAT_GRACE && from <= now && coverageEnd(stats, now) >= from);
 
 // Too many days of [from, to) without any row: more than one in a hundred, so a single one of a week or a month, but not
-// one of a whole year, which hardly moves its total. A day at 0 has a row: it is not missing.
+// one of a whole year, which hardly moves its total. A day at 0 has a row: it is not missing. `startOfDay`: where the
+// clocks change at midnight, that day starts at 01:00 and the next ones do not.
 export const missingDays = (rows, from, to) => {
   const known = new Set(rows.map((r) => r.s));
   let days = 0;
   let missing = 0;
-  for (let d = from; d < to; d = addDays(d, 1)) {
+  for (let d = startOfDay(from); d < to; d = startOfDay(addDays(d, 1))) {
     days++;
     if (!known.has(d)) missing++;
   }
