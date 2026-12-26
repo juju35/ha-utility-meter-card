@@ -360,6 +360,9 @@ export class UtilityMeterCard extends HTMLElement {
     const end = new Date((Math.floor(now / HOUR) + 2) * HOUR).toISOString();
     const get = async (period, start) => {
       const msg = { type: "recorder/statistics_during_period", start_time: new Date(start).toISOString(), end_time: end, statistic_ids: period === "hour" && ref && ref !== id ? [id, ref] : [id], period, types: ["change"] };
+      // The reading of a sensor's own statistics tells whether a day after an outage counts the days before it. Not the one
+      // of a sensor that adds up a power itself: nothing is added while Home Assistant is off.
+      if (period === "day" && !id.includes(":") && !["integration", "powercalc"].includes(this._hass.entities?.[id]?.platform)) msg.types.push("state");
       try {
         // In the sensor's unit (an imported statistic may be kept in another unit of the same kind).
         return await sharedWS(this._hass, cls ? { ...msg, units: { [cls]: unit } } : msg);
@@ -570,7 +573,11 @@ export class UtilityMeterCard extends HTMLElement {
       if (valid(um)) {
         const uu = um.attributes.unit_of_measurement || unit;
         // A live helper counts up to now: the previous period is taken up to now too.
-        if (stats) v.prev = periodValues(stats, p, now, fw, true).prev;
+        if (stats) {
+          const live = periodValues(stats, p, now, fw, true);
+          v.prev = live.prev;
+          v.partial = live.partial;
+        }
         v.cur = convert(num(um), uu, unit);
         const last = parseFloat(um.attributes.last_period);
         if (v.prev === null && !v.partial && Number.isFinite(last)) v.prev = convert(last, uu, unit);

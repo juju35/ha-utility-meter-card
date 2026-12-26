@@ -223,7 +223,7 @@ test("the full card shows the index, the periods with cost and comparison, the c
     plain(ws.map((m) => [m.type, m.period, m.start_time, m.statistic_ids, m.types])),
     [
       ["recorder/statistics_during_period", "hour", "2026-11-04T00:00:00.000Z", ["sensor.water_meter"], ["change"]],
-      ["recorder/statistics_during_period", "day", "2025-01-01T00:00:00.000Z", ["sensor.water_meter"], ["change"]],
+      ["recorder/statistics_during_period", "day", "2025-01-01T00:00:00.000Z", ["sensor.water_meter"], ["change", "state"]],
     ],
   );
 });
@@ -1015,6 +1015,150 @@ test("rolling periods: today and the days before it, against as many days before
     assert.equal(Math.round(v.cur * 10000) / 10, (days - 1) * 24 + 14.5, kind);
     assert.ok(Math.abs(v.cur - v.prev) < 1e-9, `${kind}: the same time elapsed before`);
   }
+});
+
+test("a day missing from either period: no comparison, a day at 0 still counts", () => {
+  // 10 kWh a day from the 13th to the 25th of January, read on the 26th at midnight (#62).
+  const now = new Date(2026, 0, 26).getTime();
+  const read = (skip = [], zero = [], live = false) => {
+    const rows = [];
+    for (let d = 13; d <= 25; d++) if (!skip.includes(d)) rows.push({ start: new Date(2026, 0, d).getTime(), end: new Date(2026, 0, d + 1).getTime(), change: zero.includes(d) ? 0 : 10 });
+    const { cur, prev, partial } = um.periodValues({ hourly: [], daily: um.statRows(rows, true) }, "week", now, 1, live, true);
+    return [cur, prev, partial];
+  };
+  assert.deepEqual(read(), [60, 60, false]);
+  assert.deepEqual(read([16]), [60, null, true]);
+  assert.deepEqual(read([13]), [60, null, true], "the first day too");
+  assert.deepEqual(read([23]), [50, null, true]);
+  assert.deepEqual(read([], [23]), [50, 60, false], "a real zero");
+  assert.deepEqual(read([], [16]), [60, 50, false]);
+  // Days not published yet are not missing: both periods stop at the last one.
+  assert.deepEqual(read([24, 25]), [40, 40, false]);
+  // A live helper has counted the current period whole.
+  assert.equal(read([23], [], true)[2], false);
+  assert.equal(read([16], [], true)[2], true);
+});
+
+test("missing days: calendar periods too, but not one of a whole year", () => {
+  const now = new Date(2026, 11, 20).getTime();
+  const read = (kind, ...skip) => {
+    const out = skip.map(([y, m, d]) => new Date(y, m - 1, d).getTime());
+    const rows = [];
+    for (let i = 0; ; i++) {
+      const s = new Date(2025, 0, 1 + i).getTime();
+      if (s >= now) break;
+      if (!out.includes(s)) rows.push({ start: s, end: new Date(2025, 0, 2 + i).getTime(), change: 1 });
+    }
+    return um.periodValues({ hourly: [], daily: um.statRows(rows, true) }, kind, now, 1).partial;
+  };
+  assert.equal(read("month"), false);
+  assert.equal(read("month", [2026, 12, 5]), true);
+  assert.equal(read("month", [2026, 11, 5]), true);
+  assert.equal(read("month", [2026, 11, 25]), false, "past the point compared");
+  assert.equal(read("year", [2026, 11, 5]), false);
+  assert.equal(read("year", [2025, 5, 1], [2025, 5, 2], [2025, 5, 3], [2025, 5, 4]), true);
+});
+
+test("missing days: none is made up when the clocks change", () => {
+  const tz = process.env.TZ;
+  // Every day of the server's time zone, read in the browser's.
+  const read = (zone, at, skip, browser = zone) => {
+    process.env.TZ = zone;
+    const rows = [];
+    for (let i = 0; i < 1100; i++) {
+      const [start, end] = [i, i + 1].map((d) => new Date(2024, 0, 1 + d).getTime());
+      if (i !== skip) rows.push({ start, end, change: 1 });
+    }
+    process.env.TZ = browser;
+    const t = new Date(...at).getTime();
+    const stats = { hourly: [], daily: um.statRows(rows, true).filter((r) => r.s < t) };
+    return ["week", "month", "year"].map((kind) => um.periodValues(stats, kind, t, 1, false, true).partial);
+  };
+  try {
+    // Midnight does not exist on 6 September 2026 in Santiago, nor on 24 April 2026 in Cairo.
+    assert.deepEqual(read("America/Santiago", [2026, 8, 10, 14]), [false, false, false]);
+    assert.deepEqual(read("Africa/Cairo", [2026, 3, 28, 14]), [false, false, false]);
+    assert.deepEqual(read("America/Santiago", [2026, 8, 6, 14]), [false, false, false], "that very day");
+    // Half a day away from the server, when its clocks have just changed.
+    assert.deepEqual(read("Europe/Paris", [2026, 9, 29, 14], -1, "Pacific/Auckland"), [false, false, false]);
+    assert.deepEqual(read("Pacific/Auckland", [2026, 9, 29, 14], -1, "Europe/Paris"), [false, false, false]);
+    // A day really missing is still seen: 8 September 2026.
+    assert.deepEqual(read("America/Santiago", [2026, 8, 10, 14], 981), [true, true, false]);
+  } finally {
+    process.env.TZ = tz;
+  }
+});
+
+test("a live helper: no fall back on its whole last period when a day is missing from the previous one", async () => {
+  // Statistics a day late (up to Wednesday), last week's Thursday missing: seen only up to now, as the helper counts.
+  const missing = new Date(2026, 10, 5).getTime();
+  const stats = (msg) => {
+    const out = flat(1)(msg);
+    for (const id of Object.keys(out)) out[id] = out[id].filter((r) => r.start < new Date(2026, 10, 12).getTime() && !(r.start >= missing && r.start < missing + 24 * HOUR));
+    return out;
+  };
+  const st = clone(states);
+  st["sensor.um_week"] = { entity_id: "sensor.um_week", state: "90", attributes: { unit_of_measurement: st["sensor.water_meter"].attributes.unit_of_measurement, last_period: "150" } };
+  const { card } = await newCard({ week_entity: "sensor.um_week" }, { st, stats });
+  const { cur, prev, partial } = card._model().periods.week;
+  assert.deepEqual([cur, prev, partial], [90, null, true]);
+});
+
+// Daily rows of a meter that counts 10 a day in January 2026, `off`: the days Home Assistant was off, caught up after.
+const outage = (off, { reset = false, until = 26 } = {}) => {
+  const rows = [];
+  let last = 1000;
+  for (let d = 1; d < until; d++) {
+    if (off.includes(d)) continue;
+    const state = 1000 + 10 * d;
+    rows.push({ start: new Date(2026, 0, d).getTime(), end: new Date(2026, 0, d + 1).getTime(), change: reset && off.includes(d - 1) ? 10 : state - last, state });
+    last = state;
+  }
+  return um.statRows(rows, true);
+};
+
+test("an outage caught up by the meter is not a missing day, within one period", () => {
+  const read = (off, options) => {
+    const { cur, prev, partial } = um.periodValues({ hourly: [], daily: outage(off, options) }, "week", new Date(2026, 0, 26).getTime(), 1, false, true);
+    return [cur, prev, partial];
+  };
+  assert.deepEqual(read([16]), [60, 60, false], "previous period");
+  assert.deepEqual(read([22, 23]), [60, 60, false], "current period");
+  assert.deepEqual(read([20]), [60, 60, false], "its first day");
+  // Caught up in another period than the one it belongs to.
+  assert.deepEqual(read([19]), [70, null, true]);
+  assert.deepEqual(read([19, 20]), [70, null, true]);
+  assert.deepEqual(read([12]), [60, null, true]);
+  assert.deepEqual(read([18]), [60, null, true], "the last day compared");
+  // The reading did not go up by what the row counts: the use of that day is lost.
+  assert.deepEqual(read([16], { reset: true }), [60, null, true]);
+});
+
+test("the reading is asked of a sensor's own statistics only, not of one that adds up a power", async () => {
+  const types = async (platform) => {
+    const { hass } = await newCard({}, { extra: { entities: { "sensor.water_meter": { entity_id: "sensor.water_meter", platform } } } });
+    return plain(hass.calls.filter((c) => c[0] === "ws" && c[1].period === "day").map((c) => c[1].types));
+  };
+  assert.deepEqual(await types("mqtt"), [["change", "state"]]);
+  assert.deepEqual(await types("integration"), [["change"]]);
+});
+
+test("a source read once a week: compared when both periods hold as many readings", () => {
+  const now = new Date(2026, 5, 20).getTime();
+  const read = (kind, skip) => {
+    const rows = [];
+    for (let i = 0; i < 70; i++) {
+      const s = new Date(2025, 1, 24 + 7 * i).getTime();
+      if (i !== skip && s < now) rows.push({ start: s, end: new Date(2025, 1, 25 + 7 * i).getTime(), change: 5 });
+    }
+    return um.periodValues({ hourly: [], daily: um.statRows(rows, true) }, kind, now, 1);
+  };
+  const week = read("week");
+  assert.deepEqual([week.cur, week.prev, week.partial], [5, 5, false]);
+  // The last reading is Monday 15 June: without the one of the 8th, nothing to compare with.
+  assert.equal(read("week", 67).prev, null);
+  const month = read("month", 63);
+  assert.deepEqual([month.cur, month.prev, month.partial], [15, null, true]);
 });
 
 test("rolling chart: a bar per day, twelve for the 365 days, adding up to the period", () => {
