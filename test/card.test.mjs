@@ -917,6 +917,56 @@ test("#45: Ecojoko in Wh and Enedis in kWh on the same closed day", async () => 
   }
 });
 
+test("#45: a reference with one reading a day is compared by whole days, either way round", async () => {
+  const entity = "sensor.electricity_meter";
+  const daily = "linky:test";
+  const compare = async (config, change, Card = um.Card, keep = () => true) => {
+    const stats = (msg) => {
+      if (msg.type === "recorder/get_statistics_metadata") return msg.statistic_ids.map((statistic_id) => ({ statistic_id, statistics_unit_of_measurement: "kWh" }));
+      const hours = delayed(msg)[entity].map((r) => ({ ...r, change: 1 }));
+      // One reading a day, on the hour from midnight
+      const days = hours.filter((r) => new Date(r.start).getHours() === 0).map((r) => ({ ...r, change })).filter(keep);
+      return { [entity]: hours, [daily]: days };
+    };
+    const { card, html } = await newCard({ entity, reference_id: daily, reference_name: "Enedis", ...config }, { stats, Card });
+    return { card, html: html(), common: card._m.stats.common };
+  };
+  for (const Card of [um.Card, um.MiniCard]) {
+    const { common, html } = await compare({}, 24, Card);
+    assert.deepEqual([common.sum.primary, common.sum.reference, common.sum.delta], [168, 168, 0]);
+    assert.equal(common.sum.partial, false);
+    assert.match(html, /<b>0 kWh \(0 %\)<\/b>/);
+    assert.doesNotMatch(html, /168 h|Partial/);
+  }
+  // The latest day, and the chart of its week
+  const latest = await compare({ last_complete: true }, 30);
+  assert.equal(latest.common.latest.pair.delta, -6);
+  const chart = latest.card._comparisonChart(latest.card._m);
+  assert.equal(chart.match(/l0.01/g).length, 14);
+  assert.doesNotMatch(chart, /NaN/);
+  // A day without its reading is left out of both sides, and said in days
+  const gap = await compare({}, 24, um.Card, (r, i, all) => i !== all.length - 3);
+  assert.equal(gap.common.sum.count, 6);
+  assert.equal(gap.common.sum.delta, 0);
+  assert.match(gap.html, /Partial coverage · 6\/7 days/);
+});
+
+test("#45: whole days keep only complete ones, and a sensor's own statistics are never daily", () => {
+  const H1 = 3600000;
+  const day = (d, hours) => hours.map((h) => ({ s: (d * 24 + h) * H1, e: (d * 24 + h + 1) * H1, v: 1 }));
+  const all = Array.from({ length: 24 }, (_, h) => h);
+  const bounds = [0, 24, 48, 72].map((h) => h * H1);
+  const days = (rows, daily, now = 72 * H1) => um.wholeDays({ rows, unit: "kWh" }, bounds, daily, now).rows.map((r) => [r.s / H1, r.v]);
+  assert.deepEqual(days([...day(0, all), ...day(1, all.slice(1)), ...day(2, all)], false), [[0, 24], [48, 24]]);
+  assert.deepEqual(days([...day(0, all), ...day(2, all)], false, 71 * H1), [[0, 24]], "a day not over yet");
+  assert.deepEqual(days([...day(0, [6]), ...day(1, [6, 9])], true), [[0, 1]], "two readings on a day");
+  const readings = [...day(0, [0]), ...day(1, [0])];
+  assert.equal(um.oneADay(readings, "linky:x"), true);
+  assert.equal(um.oneADay(readings, "sensor.x"), false);
+  assert.equal(um.oneADay(readings.slice(1), "linky:x"), false, "a lone reading");
+  assert.equal(um.oneADay([], undefined), false);
+});
+
 test("#45: incompatible metadata disables comparison only", async () => {
   const entity = "sensor.electricity_meter";
   const stats = (msg) => {

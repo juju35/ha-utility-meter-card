@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+- Comparing two meters: an imported statistic with one reading a day is compared by whole days. Its reading of the day was held against a single hour of the other meter, so two equal totals of 168 kWh showed −161 kWh (#45).
+
 ## 1.12.2 - 2026-12-27
 
 ### Fixes

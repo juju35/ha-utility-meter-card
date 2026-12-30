@@ -4,7 +4,7 @@
 import { METERS, meterScene } from "./scene-meter.js";
 import { bannerScene, fitScene, markAt } from "./scene-banner.js";
 import { DEFAULT_COLLAPSED, DEFAULT_LEAK, DEFAULT_WATCH, HOUR, ICONS, MIN_REFETCH_MS, PERIODS, REFETCH_MS, ROLLING_DAYS, TYPES } from "./core.js";
-import { ART_STYLE, BANNER_STYLE, ENERGY_KWH, VOLUME_L, addDays, atMinutes, chartSlots, compareMeters, convert, digitsOf, electricArt, esc, firstWeekday, fmtAmount, fmtMoney, fmtNum, fmtPct, gasArt, indexDigits, intlLocale, isEnergy, isMetricVolume, flowRun, isOutside, leakThreshold, listMeters, meterType, nightCheck, usualCheck, normUnit, num, parseTime, periodValues, sharedWS, startOfDay, startOfYear, statRows, svgIcon, t, umIsNight, utilityMeters, valid, dailyOnly, IMPORTED, importedSiblings, importedStatistic, watchOutside, waterArt, billingDay, costRows, intervalCost, normTiers, periodStart, tierCost, tierPriceAt } from "./helpers.js";
+import { ART_STYLE, BANNER_STYLE, ENERGY_KWH, VOLUME_L, addDays, atMinutes, chartSlots, compareMeters, convert, digitsOf, electricArt, esc, firstWeekday, fmtAmount, fmtMoney, fmtNum, fmtPct, gasArt, indexDigits, intlLocale, isEnergy, isMetricVolume, flowRun, isOutside, leakThreshold, listMeters, meterType, nightCheck, usualCheck, normUnit, num, parseTime, periodValues, sharedWS, startOfDay, startOfYear, statRows, svgIcon, t, umIsNight, utilityMeters, valid, dailyOnly, IMPORTED, importedSiblings, importedStatistic, watchOutside, waterArt, billingDay, costRows, intervalCost, normTiers, periodStart, tierCost, tierPriceAt, oneADay, wholeDays } from "./helpers.js";
 import { BASE_STYLE, DIALOG_STYLE, FULL_STYLE, MINI_STYLE, umMorph } from "./styles.js";
 
 export let _umUid = 0;
@@ -401,7 +401,13 @@ export class UtilityMeterCard extends HTMLElement {
     try {
       const [canCompare, hourly, daily] = await Promise.all([compatible, get("hour", addDays(startOfDay(now), extended ? -16 : watched ? -(DEFAULT_WATCH.days + 1) : -2)), withDaily ? get("day", this._rolling() ? addDays(startOfDay(now), 1 - 2 * ROLLING_DAYS.year) : startOfYear(now, -1)) : null]);
       stats = { hourly: dailyOnly(statRows(hourly?.[id]), id.includes(":")), daily: withDaily ? statRows(daily?.[id], true) : this._stats?.daily || [] };
-      if (extended) stats.common = this._commonDays(stats.hourly, canCompare && !hourly?.noComparison ? statRows(hourly?.[ref]) : [], now, unit);
+      if (extended) {
+        const main = statRows(hourly?.[id]);
+        const other = canCompare && !hourly?.noComparison ? statRows(hourly?.[ref]) : [];
+        // Daily readings kept in the hourly table: an hour against a whole day would compare nothing (#45).
+        const daily = { main: oneADay(main, id), other: oneADay(other, ref) };
+        stats.common = this._commonDays(stats.hourly, main, other, now, unit, daily);
+      }
       if (withDaily) this._dailyAt = now;
     } catch (err) {
       stats = { hourly: [], daily: [], error: String(err?.message || err) };
@@ -416,7 +422,8 @@ export class UtilityMeterCard extends HTMLElement {
 
   // Group the same absolute Recorder hours in the Home Assistant time zone.
   // Consecutive date changes delimit complete days, including 23/25-hour days.
-  _commonDays(rows, other, now, unit) {
+  // As soon as one of the two meters has a single reading a day, whole days are compared.
+  _commonDays(rows, main, other, now, unit, daily) {
     const timeZone = this._hass.config?.time_zone;
     const day = new Intl.DateTimeFormat("en-CA", { timeZone, month: "2-digit", day: "2-digit", year: "numeric" });
     const dates = new Intl.DateTimeFormat(this._locale(), { timeZone, day: "numeric", month: "short" });
@@ -431,10 +438,13 @@ export class UtilityMeterCard extends HTMLElement {
     // Keep the main meter's day in its own unit. compareMeters converts a to b's unit.
     const target = Object.hasOwn(ENERGY_KWH, unit) ? "kWh" : unit;
     const b = { rows: other.map((r) => ({ ...r, v: convert(r.v, unit, target) })), unit: target };
+    const byDay = daily.main || daily.other;
+    const bounds = edges.map((i) => hours[i]);
+    const [dayA, dayB] = byDay ? [wholeDays({ rows: main, unit }, bounds, daily.main, now), wholeDays(b, bounds, daily.other, now)] : [a, b];
     const days = edges.slice(1).map((end, i) => {
       const grid = hours.slice(edges[i], end + 1);
       const single = compareMeters(a, a, grid, now);
-      const pair = compareMeters(a, b, grid, now);
+      const pair = compareMeters(dayA, dayB, byDay ? [grid[0], grid.at(-1)] : grid, now);
       // The browser's day the daily rows of this day fall in (see statRows), for its cost.
       const from = startOfDay((grid[0] + grid.at(-1)) / 2);
       return { label: dates.format(grid[0]), single, pair, from, to: addDays(from, 1) };
@@ -442,8 +452,8 @@ export class UtilityMeterCard extends HTMLElement {
     const last = days.filter((d) => d.single && !d.single.partial).at(-1);
     const latest = days.filter((d) => d.pair && !d.pair.partial).at(-1);
     const week = days.slice(-7);
-    const sum = compareMeters(a, b, hours.slice(edges.at(-8), edges.at(-1) + 1), now);
-    return { last, latest, week, sum, incomplete: days.at(-1)?.single?.partial };
+    const sum = compareMeters(dayA, dayB, byDay ? bounds.slice(-8) : hours.slice(edges.at(-8), edges.at(-1) + 1), now);
+    return { last, latest, week, sum, byDay, incomplete: days.at(-1)?.single?.partial };
   }
 
   _comparison(m, mini = false) {
@@ -458,12 +468,18 @@ export class UtilityMeterCard extends HTMLElement {
     const period = c.last_complete ? data.latest.label : data.week[0].label + " → " + end;
     const delta = signed(result.delta, 3) + " " + esc(result.unit) + (result.percent == null ? "" : " (" + signed(result.percent, 1) + " %)");
     const values = mini ? "" : `<div class="tiles"><div class="tile"><div class="k">${name}</div><b>${fmtNum(result.primary, this._locale(), 3)} ${esc(result.unit)}</b></div><div class="tile"><div class="k">${ref} · ${esc(this._t("reference_label"))}</div><b>${fmtNum(result.reference, this._locale(), 3)} ${esc(result.unit)}</b></div></div>`;
-    return `<div class="ms" style="overflow-wrap:anywhere">${values}<div class="k">${esc(period)} · ${name} − ${ref}</div><b>${delta}</b>${result.partial ? "<div>" + esc(this._t("partial")) + " · " + result.count + "/" + result.slots.length + " h</div>" : ""}</div>`;
+    return `<div class="ms" style="overflow-wrap:anywhere">${values}<div class="k">${esc(period)} · ${name} − ${ref}</div><b>${delta}</b>${result.partial ? "<div>" + esc(this._t("partial")) + " · " + result.count + "/" + this._slotCount(result.slots.length, data.byDay) + "</div>" : ""}</div>`;
+  }
+
+  // "168 h", or "7 days" in the card's language.
+  _slotCount(n, days) {
+    return days ? esc(new Intl.NumberFormat(this._locale(), { style: "unit", unit: "day", unitDisplay: "short" }).format(n)) : n + " h";
   }
 
   _comparisonChart(m) {
     const data = m.stats?.common;
-    const single = this._config.last_complete;
+    // Whole days: the last one would be a single point, its week is drawn.
+    const single = this._config.last_complete && !data?.byDay;
     const result = single ? data?.latest?.pair : data?.sum;
     if (!result) return esc(this._t("no_overlap"));
     const period = single ? data.latest.label : data.week[0].label + " – " + data.week.at(-1).label;
