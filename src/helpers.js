@@ -541,6 +541,9 @@ export const dailyOnly = (rows, imported) => {
   return days.size === rows.length && rows.every((r) => new Date(r.s).getHours() === hour) ? [] : rows;
 };
 
+// The same, told for a comparison: a lone reading proves nothing.
+export const oneADay = (rows, id) => rows.length > 1 && !dailyOnly(rows, String(id ?? "").includes(":")).length;
+
 // Integrations whose readings come as an imported statistic dated on the day of use, where their sensors' own
 // statistics fall on the day the portal published (or have none), by platform: the statistic id around the contract
 // ("prefix|suffix", in order of preference), the translation keys of the sensors the card reads on their device,
@@ -935,3 +938,19 @@ export const compareMeters = (primary, reference, boundaries, now) => {
   const delta = total - base;
   return { unit, primary: total, reference: base, delta, percent: base === 0 ? null : (100 * delta) / base, end, slots, count, partial: count < slots.length };
 };
+
+// #45: a meter by whole days, `bounds` being their starts: its single reading of the day, or its hours when none is
+// missing. A day without its reading, with two, or not over yet, is left out.
+export const wholeDays = (meter, bounds, daily, now) => ({
+  unit: meter.unit,
+  rows: bounds.slice(1).flatMap((e, i) => {
+    const s = bounds[i];
+    if (e > now) return [];
+    const rows = meter.rows.filter((r) => r.s >= s && r.s < e);
+    if (daily) return rows.length === 1 ? [{ s, e, v: rows[0].v }] : [];
+    const grid = [];
+    for (let h = s; h <= e; h += HOUR) grid.push(h);
+    const sum = compareMeters({ ...meter, rows }, { ...meter, rows }, grid, now);
+    return sum && !sum.partial ? [{ s, e, v: sum.primary }] : [];
+  }),
+});
