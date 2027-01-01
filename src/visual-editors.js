@@ -57,6 +57,8 @@ export class UtilityMeterEditorBase extends HTMLElement {
   _schema() {
     const tr = (k) => t(this._hass, this._config, k);
     const sensor = (device_class) => ({ entity: { domain: "sensor", ...(device_class ? { device_class } : {}) } });
+    // A value the user may also keep in a helper: the card reads the state of any numeric entity.
+    const numeric = { entity: { domain: ["sensor", "input_number", "number"] } };
     const toggles = ["illustration", "show_title", "show_subtitle", "show_picture", "show_index", "show_consumption", "show_comparison", "show_chart", "show_cost", "leak_detection", "liters"];
     if (this.constructor.mini) toggles.push("zoom");
     return [
@@ -88,16 +90,16 @@ export class UtilityMeterEditorBase extends HTMLElement {
         icon: "mdi:cash",
         schema: [
           { name: "price", selector: { number: { min: 0, step: "any", mode: "box" } } },
-          { name: "price_entity", selector: sensor() },
+          { name: "price_entity", selector: numeric },
           // `price_tiers` (a list) stays YAML-only.
           { name: "price_tiers_entity", selector: sensor() },
           { name: "billing_day", selector: { number: { min: 1, max: 28, step: 1, mode: "box" } } },
           { name: "household_usage", selector: { number: { min: 0, step: "any", mode: "box" } } },
-          { name: "household_usage_entity", selector: sensor() },
+          { name: "household_usage_entity", selector: numeric },
           { name: "currency", selector: { text: {} } },
           { name: "price_unit", selector: { select: { mode: "dropdown", options: ["volume", "energy"].map((v) => ({ value: v, label: tr(`unit_${v}`) })) } } },
           { name: "conversion_factor", selector: { number: { min: 0, step: "any", mode: "box" } } },
-          { name: "conversion_factor_entity", selector: sensor() },
+          { name: "conversion_factor_entity", selector: numeric },
         ],
       },
       {
