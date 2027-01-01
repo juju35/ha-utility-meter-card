@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.14.0 - 2027-01-02
 
 ### Features
 - **The last twelve months**: with `year_chart: last_12_months`, the Year tab of the chart shows the twelve calendar months up to the current one, in Home Assistant's time zone, beside the same month a year before. The current month is hatched, and a month without data is told from a month at zero (#81).
