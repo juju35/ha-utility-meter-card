@@ -28,6 +28,7 @@ export class UtilityMeterEditorBase extends HTMLElement {
     const type = meterType(st, this._config.meter_type);
     const d = {
       illustration: true,
+      animations: true,
       illustration_theme: "auto",
       show_title: true,
       show_subtitle: true,
@@ -59,7 +60,7 @@ export class UtilityMeterEditorBase extends HTMLElement {
     const sensor = (device_class) => ({ entity: { domain: "sensor", ...(device_class ? { device_class } : {}) } });
     // A value the user may also keep in a helper: the card reads the state of any numeric entity.
     const numeric = { entity: { domain: ["sensor", "input_number", "number"] } };
-    const toggles = ["illustration", "show_title", "show_subtitle", "show_picture", "show_index", "show_consumption", "show_comparison", "show_chart", "show_cost", "leak_detection", "liters"];
+    const toggles = ["illustration", "animations", "show_title", "show_subtitle", "show_picture", "show_index", "show_consumption", "show_comparison", "show_chart", "show_cost", "leak_detection", "liters"];
     if (this.constructor.mini) toggles.push("zoom");
     return [
       { name: "entity", selector: { entity: { filter: [{ domain: "sensor", device_class: "water" }, { domain: "sensor", device_class: "gas" }, { domain: "sensor", device_class: "energy" }] } } },

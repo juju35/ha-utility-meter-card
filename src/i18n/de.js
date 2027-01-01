@@ -31,7 +31,7 @@ export default {
   leak_section: "Leckerkennung", flow_entity: "Durchflusssensor", leak_entity: "Lecksensor", leak_start: "Beginn des Nachtzeitraums", leak_end: "Ende des Nachtzeitraums",
   leak_threshold: "Schwelle (L/h für Wasser)", daily_limit: "Tageslimit", sources_section: "Datenquellen", statistic_id: "Statistik (statt der des Sensors)",
   today_entity: "Verbrauchszähler (täglich)", week_entity: "Verbrauchszähler (wöchentlich)", month_entity: "Verbrauchszähler (monatlich)", year_entity: "Verbrauchszähler (jährlich)",
-  zoom: "Detail-Schaltfläche", zoom_helper: "Schaltet die Mini-Karte auf die vollständige Karte um und zurück", language: "Sprache", lang_auto: "Automatisch (Home Assistant)", illustration: "Illustrierte Kopfzeile", illustration_theme: "Bild der Kopfzeile", theme_auto: "Automatisch (folgt dem Design)", theme_day: "Tag", theme_night: "Nacht",
+  zoom: "Detail-Schaltfläche", zoom_helper: "Schaltet die Mini-Karte auf die vollständige Karte um und zurück", language: "Sprache", lang_auto: "Automatisch (Home Assistant)", animations: "Animationen", illustration: "Illustrierte Kopfzeile", illustration_theme: "Bild der Kopfzeile", theme_auto: "Automatisch (folgt dem Design)", theme_day: "Tag", theme_night: "Nacht",
   valve_entity: "Absperrventil", valve_open: "Ventil offen", valve_closed: "Ventil geschlossen", valve_opening: "Öffnet…", valve_closing: "Schließt…", valve_do_open: "Ventil öffnen", valve_do_close: "Ventil schließen",
   watch: "Lecküberwachung",
   status_continuous: "Dauerfluss",

@@ -31,7 +31,7 @@ export default {
   leak_section: "Ανίχνευση διαρροών", flow_entity: "Αισθητήρας ροής", leak_entity: "Αισθητήρας διαρροής", leak_start: "Αρχή νυχτερινού διαστήματος", leak_end: "Τέλος νυχτερινού διαστήματος",
   leak_threshold: "Όριο (L/ώρα για νερό)", daily_limit: "Ημερήσιο όριο", sources_section: "Πηγές δεδομένων", statistic_id: "Στατιστικό (αντί του αισθητήρα)",
   today_entity: "Μετρητής κατανάλωσης (ημερήσιος)", week_entity: "Μετρητής κατανάλωσης (εβδομαδιαίος)", month_entity: "Μετρητής κατανάλωσης (μηνιαίος)", year_entity: "Μετρητής κατανάλωσης (ετήσιος)",
-  zoom: "Κουμπί λεπτομερειών", zoom_helper: "Εναλλάσσει τη μίνι κάρτα με την πλήρη κάρτα", language: "Γλώσσα", lang_auto: "Αυτόματα (Home Assistant)", illustration: "Εικονογραφημένη κεφαλίδα", illustration_theme: "Ατμόσφαιρα κεφαλίδας", theme_auto: "Αυτόματα (ακολουθεί το θέμα)", theme_day: "Ημέρα", theme_night: "Νύχτα",
+  zoom: "Κουμπί λεπτομερειών", zoom_helper: "Εναλλάσσει τη μίνι κάρτα με την πλήρη κάρτα", language: "Γλώσσα", lang_auto: "Αυτόματα (Home Assistant)", animations: "Κινούμενα σχέδια", illustration: "Εικονογραφημένη κεφαλίδα", illustration_theme: "Ατμόσφαιρα κεφαλίδας", theme_auto: "Αυτόματα (ακολουθεί το θέμα)", theme_day: "Ημέρα", theme_night: "Νύχτα",
   valve_entity: "Βαλβίδα διακοπής", valve_open: "Βαλβίδα ανοιχτή", valve_closed: "Βαλβίδα κλειστή", valve_opening: "Άνοιγμα…", valve_closing: "Κλείσιμο…", valve_do_open: "Άνοιγμα βαλβίδας", valve_do_close: "Κλείσιμο βαλβίδας",
   watch: "Παρακολούθηση διαρροών",
   status_continuous: "Συνεχής ροή",

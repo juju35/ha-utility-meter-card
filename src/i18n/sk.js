@@ -31,7 +31,7 @@ export default {
   leak_section: "Detekcia únikov", flow_entity: "Senzor prietoku", leak_entity: "Senzor úniku", leak_start: "Začiatok nočného okna", leak_end: "Koniec nočného okna",
   leak_threshold: "Prah (L/h pre vodu)", daily_limit: "Denný limit", sources_section: "Zdroje údajov", statistic_id: "Štatistika (namiesto štatistiky senzora)",
   today_entity: "Merač spotreby (denný)", week_entity: "Merač spotreby (týždenný)", month_entity: "Merač spotreby (mesačný)", year_entity: "Merač spotreby (ročný)",
-  zoom: "Tlačidlo podrobností", zoom_helper: "Prepne mini kartu na úplnú kartu a späť", language: "Jazyk", lang_auto: "Automaticky (Home Assistant)", illustration: "Ilustrovaná hlavička", illustration_theme: "Vzhľad hlavičky", theme_auto: "Automaticky (podľa témy)", theme_day: "Deň", theme_night: "Noc",
+  zoom: "Tlačidlo podrobností", zoom_helper: "Prepne mini kartu na úplnú kartu a späť", language: "Jazyk", lang_auto: "Automaticky (Home Assistant)", animations: "Animácie", illustration: "Ilustrovaná hlavička", illustration_theme: "Vzhľad hlavičky", theme_auto: "Automaticky (podľa témy)", theme_day: "Deň", theme_night: "Noc",
   valve_entity: "Uzatvárací ventil", valve_open: "Ventil otvorený", valve_closed: "Ventil zatvorený", valve_opening: "Otvára sa…", valve_closing: "Zatvára sa…", valve_do_open: "Otvoriť ventil", valve_do_close: "Zatvoriť ventil",
   watch: "Sledovanie únikov",
   status_continuous: "Nepretržitý prietok",

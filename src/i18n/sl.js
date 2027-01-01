@@ -31,7 +31,7 @@ export default {
   leak_section: "Zaznavanje puščanja", flow_entity: "Senzor pretoka", leak_entity: "Senzor puščanja", leak_start: "Začetek nočnega okna", leak_end: "Konec nočnega okna",
   leak_threshold: "Prag (L/h za vodo)", daily_limit: "Dnevna omejitev", sources_section: "Viri podatkov", statistic_id: "Statistika (namesto statistike senzorja)",
   today_entity: "Števec porabe (dnevni)", week_entity: "Števec porabe (tedenski)", month_entity: "Števec porabe (mesečni)", year_entity: "Števec porabe (letni)",
-  zoom: "Gumb za podrobnosti", zoom_helper: "Preklopi mini kartico na polno kartico in nazaj", language: "Jezik", lang_auto: "Samodejno (Home Assistant)", illustration: "Ilustrirana glava", illustration_theme: "Videz glave", theme_auto: "Samodejno (sledi temi)", theme_day: "Dan", theme_night: "Noč",
+  zoom: "Gumb za podrobnosti", zoom_helper: "Preklopi mini kartico na polno kartico in nazaj", language: "Jezik", lang_auto: "Samodejno (Home Assistant)", animations: "Animacije", illustration: "Ilustrirana glava", illustration_theme: "Videz glave", theme_auto: "Samodejno (sledi temi)", theme_day: "Dan", theme_night: "Noč",
   valve_entity: "Zaporni ventil", valve_open: "Ventil odprt", valve_closed: "Ventil zaprt", valve_opening: "Odpiranje…", valve_closing: "Zapiranje…", valve_do_open: "Odpri ventil", valve_do_close: "Zapri ventil",
   watch: "Nadzor puščanja",
   status_continuous: "Neprekinjen pretok",

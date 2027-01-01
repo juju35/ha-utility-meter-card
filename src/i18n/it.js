@@ -31,7 +31,7 @@ export default {
   leak_section: "Rilevamento perdite", flow_entity: "Sensore di portata", leak_entity: "Sensore di perdite", leak_start: "Inizio della fascia notturna", leak_end: "Fine della fascia notturna",
   leak_threshold: "Soglia (L/h per l'acqua)", daily_limit: "Limite giornaliero", sources_section: "Fonti dei dati", statistic_id: "Statistica (al posto di quella del sensore)",
   today_entity: "Contatore dei consumi (giornaliero)", week_entity: "Contatore dei consumi (settimanale)", month_entity: "Contatore dei consumi (mensile)", year_entity: "Contatore dei consumi (annuale)",
-  zoom: "Pulsante dettagli", zoom_helper: "Passa dalla mini scheda alla scheda completa e viceversa", language: "Lingua", lang_auto: "Automatica (Home Assistant)", illustration: "Intestazione illustrata", illustration_theme: "Atmosfera dell'intestazione", theme_auto: "Automatica (segue il tema)", theme_day: "Giorno", theme_night: "Notte",
+  zoom: "Pulsante dettagli", zoom_helper: "Passa dalla mini scheda alla scheda completa e viceversa", language: "Lingua", lang_auto: "Automatica (Home Assistant)", animations: "Animazioni", illustration: "Intestazione illustrata", illustration_theme: "Atmosfera dell'intestazione", theme_auto: "Automatica (segue il tema)", theme_day: "Giorno", theme_night: "Notte",
   valve_entity: "Valvola di intercettazione", valve_open: "Valvola aperta", valve_closed: "Valvola chiusa", valve_opening: "Apertura…", valve_closing: "Chiusura…", valve_do_open: "Apri la valvola", valve_do_close: "Chiudi la valvola",
   watch: "Monitoraggio perdite",
   status_continuous: "Flusso continuo",

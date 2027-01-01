@@ -31,7 +31,7 @@ export default {
   leak_section: "Läckagedetektering", flow_entity: "Flödessensor", leak_entity: "Läckagesensor", leak_start: "Nattperiodens början", leak_end: "Nattperiodens slut",
   leak_threshold: "Tröskel (L/h för vatten)", daily_limit: "Dagsgräns", sources_section: "Datakällor", statistic_id: "Statistik (i stället för sensorns)",
   today_entity: "Förbrukningsmätare (daglig)", week_entity: "Förbrukningsmätare (veckovis)", month_entity: "Förbrukningsmätare (månadsvis)", year_entity: "Förbrukningsmätare (årlig)",
-  zoom: "Detaljknapp", zoom_helper: "Växlar minikortet till hela kortet och tillbaka", language: "Språk", lang_auto: "Automatiskt (Home Assistant)", illustration: "Illustrerad rubrik", illustration_theme: "Rubrikens stämning", theme_auto: "Automatiskt (följer temat)", theme_day: "Dag", theme_night: "Natt",
+  zoom: "Detaljknapp", zoom_helper: "Växlar minikortet till hela kortet och tillbaka", language: "Språk", lang_auto: "Automatiskt (Home Assistant)", animations: "Animationer", illustration: "Illustrerad rubrik", illustration_theme: "Rubrikens stämning", theme_auto: "Automatiskt (följer temat)", theme_day: "Dag", theme_night: "Natt",
   valve_entity: "Avstängningsventil", valve_open: "Ventil öppen", valve_closed: "Ventil stängd", valve_opening: "Öppnar…", valve_closing: "Stänger…", valve_do_open: "Öppna ventilen", valve_do_close: "Stäng ventilen",
   watch: "Läckövervakning",
   status_continuous: "Konstant flöde",

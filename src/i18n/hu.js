@@ -31,7 +31,7 @@ export default {
   leak_section: "Szivárgásérzékelés", flow_entity: "Átfolyásérzékelő", leak_entity: "Szivárgásérzékelő", leak_start: "Az éjszakai időszak kezdete", leak_end: "Az éjszakai időszak vége",
   leak_threshold: "Küszöb (L/óra víz esetén)", daily_limit: "Napi korlát", sources_section: "Adatforrások", statistic_id: "Statisztika (az érzékelőé helyett)",
   today_entity: "Fogyasztásmérő (napi)", week_entity: "Fogyasztásmérő (heti)", month_entity: "Fogyasztásmérő (havi)", year_entity: "Fogyasztásmérő (éves)",
-  zoom: "Részletek gomb", zoom_helper: "A mini kártyát a teljes kártyára váltja és vissza", language: "Nyelv", lang_auto: "Automatikus (Home Assistant)", illustration: "Illusztrált fejléc", illustration_theme: "A fejléc hangulata", theme_auto: "Automatikus (a témát követi)", theme_day: "Nappal", theme_night: "Éjszaka",
+  zoom: "Részletek gomb", zoom_helper: "A mini kártyát a teljes kártyára váltja és vissza", language: "Nyelv", lang_auto: "Automatikus (Home Assistant)", animations: "Animációk", illustration: "Illusztrált fejléc", illustration_theme: "A fejléc hangulata", theme_auto: "Automatikus (a témát követi)", theme_day: "Nappal", theme_night: "Éjszaka",
   valve_entity: "Elzárószelep", valve_open: "Szelep nyitva", valve_closed: "Szelep zárva", valve_opening: "Nyitás…", valve_closing: "Zárás…", valve_do_open: "Szelep nyitása", valve_do_close: "Szelep zárása",
   watch: "Szivárgásfigyelés",
   status_continuous: "Folyamatos átfolyás",

@@ -31,7 +31,7 @@ export default {
   leak_section: "Detectarea scurgerilor", flow_entity: "Senzor de debit", leak_entity: "Senzor de scurgere", leak_start: "Începutul intervalului nocturn", leak_end: "Sfârșitul intervalului nocturn",
   leak_threshold: "Prag (L/h pentru apă)", daily_limit: "Limită zilnică", sources_section: "Surse de date", statistic_id: "Statistică (în locul celei a senzorului)",
   today_entity: "Contor de consum (zilnic)", week_entity: "Contor de consum (săptămânal)", month_entity: "Contor de consum (lunar)", year_entity: "Contor de consum (anual)",
-  zoom: "Buton de detalii", zoom_helper: "Comută mini cardul la cardul complet și înapoi", language: "Limbă", lang_auto: "Automat (Home Assistant)", illustration: "Antet ilustrat", illustration_theme: "Aspectul antetului", theme_auto: "Automat (urmează tema)", theme_day: "Zi", theme_night: "Noapte",
+  zoom: "Buton de detalii", zoom_helper: "Comută mini cardul la cardul complet și înapoi", language: "Limbă", lang_auto: "Automat (Home Assistant)", animations: "Animații", illustration: "Antet ilustrat", illustration_theme: "Aspectul antetului", theme_auto: "Automat (urmează tema)", theme_day: "Zi", theme_night: "Noapte",
   valve_entity: "Robinet de închidere", valve_open: "Robinet deschis", valve_closed: "Robinet închis", valve_opening: "Se deschide…", valve_closing: "Se închide…", valve_do_open: "Deschide robinetul", valve_do_close: "Închide robinetul",
   watch: "Supravegherea scurgerilor",
   status_continuous: "Debit continuu",

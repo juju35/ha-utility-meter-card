@@ -31,7 +31,7 @@ export default {
   leak_section: "Noplūžu noteikšana", flow_entity: "Plūsmas sensors", leak_entity: "Noplūdes sensors", leak_start: "Nakts perioda sākums", leak_end: "Nakts perioda beigas",
   leak_threshold: "Slieksnis (L/h ūdenim)", daily_limit: "Dienas limits", sources_section: "Datu avoti", statistic_id: "Statistika (sensora statistikas vietā)",
   today_entity: "Patēriņa skaitītājs (dienas)", week_entity: "Patēriņa skaitītājs (nedēļas)", month_entity: "Patēriņa skaitītājs (mēneša)", year_entity: "Patēriņa skaitītājs (gada)",
-  zoom: "Detaļu poga", zoom_helper: "Pārslēdz mini karti uz pilno karti un atpakaļ", language: "Valoda", lang_auto: "Automātiski (Home Assistant)", illustration: "Ilustrēta galvene", illustration_theme: "Galvenes noskaņa", theme_auto: "Automātiski (atbilstoši motīvam)", theme_day: "Diena", theme_night: "Nakts",
+  zoom: "Detaļu poga", zoom_helper: "Pārslēdz mini karti uz pilno karti un atpakaļ", language: "Valoda", lang_auto: "Automātiski (Home Assistant)", animations: "Animācijas", illustration: "Ilustrēta galvene", illustration_theme: "Galvenes noskaņa", theme_auto: "Automātiski (atbilstoši motīvam)", theme_day: "Diena", theme_night: "Nakts",
   valve_entity: "Noslēgvārsts", valve_open: "Vārsts atvērts", valve_closed: "Vārsts aizvērts", valve_opening: "Atveras…", valve_closing: "Aizveras…", valve_do_open: "Atvērt vārstu", valve_do_close: "Aizvērt vārstu",
   watch: "Noplūžu uzraudzība",
   status_continuous: "Nepārtraukta plūsma",
