@@ -95,7 +95,16 @@ export function mockStatistics(msg) {
   for (const id of msg.statistic_ids) {
     if (!["sensor.water_meter", "sensor.cottage_water_meter", "sensor.water_meter_flat", "sensor.gas_meter", "sensor.electricity_meter", "linky:home"].includes(id)) continue;
     const rows = [];
-    if (msg.period === "hour") {
+    if (msg.period === "month") {
+      for (let t = new Date(start).setUTCDate(1); t < end; ) {
+        t = Math.floor(t / 86400000) * 86400000;
+        const next = new Date(t).setUTCMonth(new Date(t).getUTCMonth() + 1);
+        let change = 0;
+        for (let h = t; h < Math.min(next, end); h += HOUR) change += hourValue(id, h);
+        rows.push({ start: t, end: next, change });
+        t = next;
+      }
+    } else if (msg.period === "hour") {
       for (let t = Math.floor(start / HOUR) * HOUR; t < end; t += HOUR) {
         const share = Math.min(1, (end - t) / HOUR);
         if (id === "linky:home" && (now - t < 4 * HOUR || t === Math.floor(now / 86400000) * 86400000 + 8 * HOUR)) continue;

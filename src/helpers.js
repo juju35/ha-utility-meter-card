@@ -367,6 +367,25 @@ export const chartSlots = (stats, kind, now, fw, rolling = false) => {
   return slots;
 };
 
+// `year_chart: last_12_months`: the twelve calendar months that end with the current one, from the Recorder's months,
+// which are those of Home Assistant's time zone. `prev` is the same month a year before. A month without statistics has
+// no value, which is not a zero. `at` is a moment in the middle of the month, in UTC, for its name.
+export const monthSlots = (rows, now, timeZone) => {
+  const ym = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit" });
+  const indexOf = (ms) => {
+    const p = Object.fromEntries(ym.formatToParts(ms).map((x) => [x.type, Number(x.value)]));
+    return p.year * 12 + p.month - 1;
+  };
+  const byMonth = new Map((rows || []).map((r) => [indexOf(r.s), r]));
+  const last = indexOf(now);
+  return Array.from({ length: 12 }, (_, i) => {
+    const index = last - 11 + i;
+    const row = byMonth.get(index);
+    const middle = (n) => Date.UTC(Math.floor(n / 12), n % 12, 15, 12);
+    return { at: middle(index), before: middle(index - 12), from: row?.s ?? null, to: row?.e ?? null, value: row?.v ?? null, prev: byMonth.get(index - 12)?.v ?? null, open: index === last };
+  });
+};
+
 // Price tiers: [{ up_to, price }] sorted by `up_to` (Infinity for the open one, the last), in the billed quantity (kWh, m³…).
 // `up_to_kwh` is read as `up_to`; an entry without a finite price of 0 or more, or with an `up_to` that is set but not
 // a number above 0, is left out. Nothing left: null.
@@ -954,6 +973,21 @@ export const commonToday = (primary, reference, hours, now) => {
   }
   return { ...all, slots, partial: all.count < slots.length, missing };
 };
+
+// #80: the `n` slots where two meters differ the most, the biggest gap first. `over`: it reaches each limit that is set, in
+// absolute value; a reference of zero has no percentage, and reaches none.
+export const biggestGaps = (slots, n, { amount = null, percent = null } = {}) =>
+  slots
+    .filter((p) => p.primary !== null && Math.abs(p.primary - p.reference) >= 0.0005)
+    .map((p) => {
+      const delta = p.primary - p.reference;
+      const share = p.reference === 0 ? null : (100 * delta) / Math.abs(p.reference);
+      const size = (v) => Math.round(Math.abs(v) * 1e6) / 1e6;
+      const over = (amount !== null || percent !== null) && (amount === null || size(delta) >= amount) && (percent === null || (share !== null && size(share) >= percent));
+      return { ...p, delta, percent: share, over };
+    })
+    .sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta) || a.s - b.s)
+    .slice(0, n);
 
 // #45: a meter by whole days, `bounds` being their starts: its single reading of the day, or its hours when none is
 // missing. A day without its reading, with two, or not over yet, is left out.

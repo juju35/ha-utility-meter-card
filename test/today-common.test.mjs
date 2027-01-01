@@ -92,3 +92,20 @@ test("#71: two rows for one hour are left out on their side", () => {
   assert.equal(r.count, 2);
   assert.deepEqual([r.missing.primary.length, r.missing.reference.length], [1, 0]);
 });
+
+test("#80: top_gaps lists the biggest gaps, nothing without it nor on the mini card", async () => {
+  const a = (h) => (h === 8 ? 2.2 : h === 9 ? 0 : h === 10 ? 1.1 : 1);
+  const plainCard = await draw({ a });
+  assert.doesNotMatch(plainCard.html, /class="gaps"/);
+  const { html } = await draw({ a }, { top_gaps: 3, gap_threshold: 0.5, gap_threshold_percent: 10 });
+  const rows = html.match(/<div class="gap-row[\s\S]*?<\/div>/g).map((r) => [/gap-row over/.test(r), r.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()]);
+  assert.equal(rows.length, 3);
+  assert.deepEqual(rows.map((r) => r[0]), [true, true, false]);
+  assert.match(rows[0][1], /^08:00( AM)? – 09:00( AM)? 2\.2 \/ 1 kWh \+1\.2 kWh · \+120 %$/);
+  assert.match(rows[1][1], /-1 kWh · -100 %$/);
+  assert.match(html, /Reaches the limits: 0\.5 kWh \+ 10 %/);
+  assert.doesNotMatch((await draw({ a }, { top_gaps: 3 }, um.MiniCard)).html, /class="gaps"/);
+  assert.doesNotMatch((await draw({ a }, { top_gaps: "<b>" })).html, /class="gaps"/);
+  // Over several days, the day is told.
+  assert.match((await draw({ a: (h) => (h === -10 ? 3 : 1) }, { top_gaps: 1, reference_period: "days" })).html, /class="when">[^<]*Nov[^<]* · /);
+});

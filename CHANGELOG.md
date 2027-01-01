@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Features
+- **The last twelve months**: with `year_chart: last_12_months`, the Year tab of the chart shows the twelve calendar months up to the current one, in Home Assistant's time zone, beside the same month a year before. The current month is hatched, and a month without data is told from a month at zero (#81).
+- **The biggest gaps between two meters**: `top_gaps` lists the hours (or the days) where they differ the most, with both values and the signed gap. `gap_threshold` and `gap_threshold_percent` mark those that reach both limits (#80).
+
 ## 1.13.2 - 2027-01-01
 
 ### Features

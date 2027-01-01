@@ -4,7 +4,7 @@
 import { METERS, meterScene } from "./scene-meter.js";
 import { bannerScene, fitScene, markAt } from "./scene-banner.js";
 import { DEFAULT_COLLAPSED, DEFAULT_LEAK, DEFAULT_WATCH, HOUR, ICONS, MIN_REFETCH_MS, PERIODS, REFETCH_MS, ROLLING_DAYS, TYPES } from "./core.js";
-import { ART_STYLE, BANNER_STYLE, ENERGY_KWH, VOLUME_L, addDays, atMinutes, chartSlots, commonToday, compareMeters, convert, digitsOf, electricArt, esc, firstWeekday, fmtAmount, fmtMoney, fmtNum, fmtPct, gasArt, indexDigits, intlLocale, isEnergy, isMetricVolume, flowRun, isOutside, leakThreshold, listMeters, meterType, nightCheck, usualCheck, normUnit, num, parseTime, periodValues, sharedWS, startOfDay, startOfYear, statRows, svgIcon, t, umIsNight, utilityMeters, valid, dailyOnly, IMPORTED, importedSiblings, importedStatistic, watchOutside, waterArt, billingDay, costRows, intervalCost, normTiers, periodStart, tierCost, tierPriceAt, oneADay, wholeDays } from "./helpers.js";
+import { ART_STYLE, BANNER_STYLE, ENERGY_KWH, VOLUME_L, addDays, atMinutes, biggestGaps, chartSlots, commonToday, compareMeters, convert, digitsOf, electricArt, esc, firstWeekday, fmtAmount, fmtMoney, fmtNum, fmtPct, gasArt, indexDigits, intlLocale, isEnergy, isMetricVolume, flowRun, isOutside, leakThreshold, listMeters, meterType, monthSlots, nightCheck, usualCheck, normUnit, num, parseTime, periodValues, sharedWS, startOfDay, startOfMonth, startOfYear, statRows, svgIcon, t, umIsNight, utilityMeters, valid, dailyOnly, IMPORTED, importedSiblings, importedStatistic, watchOutside, waterArt, billingDay, costRows, intervalCost, normTiers, periodStart, tierCost, tierPriceAt, oneADay, wholeDays } from "./helpers.js";
 import { BASE_STYLE, DIALOG_STYLE, FULL_STYLE, MINI_STYLE, umMorph } from "./styles.js";
 
 export let _umUid = 0;
@@ -300,6 +300,15 @@ export class UtilityMeterCard extends HTMLElement {
     return this._config.period_mode === "rolling";
   }
 
+  // `year_chart: last_12_months`: the Year tab is the twelve months up to the current one.
+  _months12(kind = "year") {
+    return kind === "year" && this._config.year_chart === "last_12_months";
+  }
+
+  _slots(m, kind) {
+    return this._months12(kind) ? monthSlots(m.stats.monthly, m.now, this._hass.config?.time_zone) : chartSlots(m.stats, kind, m.now, m.fw, this._rolling());
+  }
+
   _days(p) {
     return (this._rolling() && ROLLING_DAYS[p]) || 0;
   }
@@ -342,7 +351,7 @@ export class UtilityMeterCard extends HTMLElement {
     const id = this._config && this._statId();
     if (!h || !id || typeof h.callWS !== "function" || this._importedPending()) return;
     const unit = normUnit(h.states[this._entity()]?.attributes?.unit_of_measurement);
-    const key = [id, unit, this._config.reference_id, !!this._config.last_complete, this._rolling(), h.config?.time_zone].join("|");
+    const key = [id, unit, this._config.reference_id, !!this._config.last_complete, this._rolling(), this._months12(), h.config?.time_zone].join("|");
     if (this._fetching === key) return;
     const now = Date.now();
     if (this._statKey !== key || !this._stats) return this._fetchStats(key, id, unit, now, true);
@@ -399,8 +408,9 @@ export class UtilityMeterCard extends HTMLElement {
       : false;
     let stats;
     try {
-      const [canCompare, hourly, daily] = await Promise.all([compatible, get("hour", addDays(startOfDay(now), extended ? -16 : watched ? -(DEFAULT_WATCH.days + 1) : -2)), withDaily ? get("day", this._rolling() ? addDays(startOfDay(now), 1 - 2 * ROLLING_DAYS.year) : startOfYear(now, -1)) : null]);
+      const [canCompare, hourly, daily, monthly] = await Promise.all([compatible, get("hour", addDays(startOfDay(now), extended ? -16 : watched ? -(DEFAULT_WATCH.days + 1) : -2)), withDaily ? get("day", this._rolling() ? addDays(startOfDay(now), 1 - 2 * ROLLING_DAYS.year) : startOfYear(now, -1)) : null, withDaily && this._months12() ? get("month", addDays(startOfMonth(now, -23), 1)) : null]);
       stats = { hourly: dailyOnly(statRows(hourly?.[id]), id.includes(":")), daily: withDaily ? statRows(daily?.[id], true) : this._stats?.daily || [] };
+      if (this._months12()) stats.monthly = withDaily ? statRows(monthly?.[id]) : this._stats?.monthly || [];
       if (extended) {
         const main = statRows(hourly?.[id]);
         const other = canCompare && !hourly?.noComparison ? statRows(hourly?.[ref]) : [];
@@ -470,7 +480,34 @@ export class UtilityMeterCard extends HTMLElement {
     const period = c.last_complete ? data.latest.label : data.week[0].label + " → " + end;
     const delta = signed(result.delta, 3) + " " + esc(result.unit) + (result.percent == null ? "" : " (" + signed(result.percent, 1) + " %)");
     const values = mini ? "" : `<div class="tiles"><div class="tile"><div class="k">${name}</div><b>${fmtNum(result.primary, this._locale(), 3)} ${esc(result.unit)}</b></div><div class="tile"><div class="k">${ref} · ${esc(this._t("reference_label"))}</div><b>${fmtNum(result.reference, this._locale(), 3)} ${esc(result.unit)}</b></div></div>`;
-    return `<div class="ms" style="overflow-wrap:anywhere">${values}<div class="k">${esc(period)} · ${name} − ${ref}</div><b>${delta}</b>${result.partial ? "<div>" + esc(this._t("partial")) + " · " + result.count + "/" + this._slotCount(result.slots.length, data.byDay) + "</div>" : ""}</div>`;
+    return `<div class="ms" style="overflow-wrap:anywhere">${values}<div class="k">${esc(period)} · ${name} − ${ref}</div><b>${delta}</b>${result.partial ? "<div>" + esc(this._t("partial")) + " · " + result.count + "/" + this._slotCount(result.slots.length, data.byDay) + "</div>" : ""}${mini ? "" : this._gaps(result, data.byDay)}</div>`;
+  }
+
+  // `top_gaps`: the hours (or the days) where the two meters differ the most, under their comparison. One that reaches the
+  // limits is marked, and the limits are told.
+  _gaps(result, byDay) {
+    const c = this._config;
+    const n = Math.min(10, Math.floor(Number(c.top_gaps)));
+    if (!(n > 0)) return "";
+    const limit = (v) => (v === undefined || v === null || v === "" || !(Number(v) >= 0) ? null : Number(v));
+    const amount = limit(c.gap_threshold);
+    const percent = limit(c.gap_threshold_percent);
+    const gaps = biggestGaps(result.slots, n, { amount, percent });
+    if (!gaps.length) return "";
+    const loc = this._locale();
+    const unit = esc(result.unit);
+    const day = new Intl.DateTimeFormat(loc, { timeZone: this._hass.config?.time_zone, weekday: "short", day: "numeric", month: "short" });
+    const signed = (v, digits) => (v > 0 ? "+" : "") + fmtNum(v, loc, digits);
+    const today = this._byToday(this._m?.stats?.common);
+    const when = (g) => [today ? "" : day.format(g.s), byDay ? "" : this._hourRanges([g])[0]].filter(Boolean).join(" · ");
+    const rows = gaps.map(
+      (g) =>
+        `<div class="gap-row${g.over ? " over" : ""}"><span class="when">${esc(when(g))}</span><span class="pair">${fmtNum(g.primary, loc, 3)} / ${fmtNum(g.reference, loc, 3)} ${unit}</span><b>${signed(g.delta, 3)} ${unit}${
+          g.percent === null ? "" : ` · ${signed(g.percent, 1)} %`
+        }</b></div>`,
+    );
+    const limits = [amount === null ? "" : `${fmtNum(amount, loc, 3)} ${unit}`, percent === null ? "" : `${fmtNum(percent, loc, 1)} %`].filter(Boolean).join(" + ");
+    return `<div class="gaps"><div class="k">${esc(this._t("biggest_gaps"))}</div>${rows.join("")}${limits && gaps.some((g) => g.over) ? `<div class="gap-key"><i></i>${esc(this._t("gap_over"))} ${limits}</div>` : ""}</div>`;
   }
 
   // Today's shared hours are asked for; a meter with one reading a day has none, whole days stay the rule.
@@ -502,7 +539,7 @@ export class UtilityMeterCard extends HTMLElement {
     const delta = `${signed(result.delta, 3)} ${unit}${result.percent == null ? "" : ` (${signed(result.percent, 1)} %)`}`;
     const pill = `<span class="cover${result.partial ? " part" : ""}">${esc(this._t("hours_of", { n: result.count, total: result.slots.length }))}</span>`;
     const span = esc(this._hourRanges([{ s: result.slots[0].s, e: result.end }])[0]);
-    return `<div class="ms today${this._hass.themes?.darkMode ? " dk" : ""}" style="overflow-wrap:anywhere">${values}<div class="k">${esc(title)} ${span}</div><div class="gap"><b>${delta}</b>${pill}</div><div class="k">${name} − ${ref}</div></div>`;
+    return `<div class="ms today${this._hass.themes?.darkMode ? " dk" : ""}" style="overflow-wrap:anywhere">${values}<div class="k">${esc(title)} ${span}</div><div class="gap"><b>${delta}</b>${pill}</div><div class="k">${name} − ${ref}</div>${mini ? "" : this._gaps(result, false)}</div>`;
   }
 
   // Two bars an hour; an hour left out is a dashed box, and named under them.
@@ -1068,8 +1105,9 @@ export class UtilityMeterCard extends HTMLElement {
     return this._stats?.hourly?.length ? PERIODS : PERIODS.filter((p) => p !== "day");
   }
 
-  _slotLabel(kind, { from, to }, long = false) {
+  _slotLabel(kind, { from, to, at }, long = false) {
     const loc = this._locale();
+    if (at) return new Date(at).toLocaleDateString(loc, { ...(long ? { month: "long", year: "numeric" } : { month: "narrow" }), timeZone: "UTC" });
     // The 365 days: a bar holds 30 or 31 of them, named by its days, and by the month of its middle under the chart.
     if (kind === "year" && this._days(kind)) {
       if (!long) return new Date((from + to) / 2).toLocaleDateString(loc, { month: "narrow" });
@@ -1094,22 +1132,24 @@ export class UtilityMeterCard extends HTMLElement {
     if (!this._stats) return `<div class="empty">${esc(this._t("loading"))}</div>`;
     if (!m.stats) return `<div class="empty">${esc(this._t("no_stats"))}</div>`;
     const kind = this._chartPeriod();
-    const slots = chartSlots(m.stats, kind, m.now, m.fw, this._rolling());
+    const slots = this._slots(m, kind);
+    const months = this._months12(kind);
     const max = Math.max(...slots.flatMap((s) => [s.value ?? 0, s.prev ?? 0]), 0) || 1;
-    const done = slots.filter((s) => s.value !== null && s.to <= m.now);
+    const done = slots.filter((s) => s.value !== null && !s.open && s.to <= m.now);
     const avg = done.length ? done.reduce((a, s) => a + s.value, 0) / done.length : null;
     const night = kind === "day" && m.night?.leak ? m.night : null;
     const tabs = this._chartPeriods()
-      .map((p) => `<button class="btn tab" data-action="tab" data-period="${p}" aria-pressed="${p === kind}">${esc(this._tp("tab", p, `tab_${p}`))}</button>`)
+      .map((p) => `<button class="btn tab" data-action="tab" data-period="${p}" aria-pressed="${p === kind}">${esc(this._months12(p) ? this._t("tab_months") : this._tp("tab", p, `tab_${p}`))}</button>`)
       .join("");
     const pct = (v) => `${Math.max(0, Math.min(100, (v / max) * 100)).toFixed(1)}%`;
     const bars = slots
       .map((s, i) => {
-        const now = s.from <= m.now && m.now < s.to;
+        const now = months ? s.open : s.from <= m.now && m.now < s.to;
+        const none = months && s.value === null;
         // Last night's hours that kept flowing (the window may have been today's early hours).
         const leaky = night && s.from >= night.start && s.from < night.end;
-        const label = `${this._slotLabel(kind, s, true)}: ${s.value === null ? "—" : this._amount(m, s.value)}`;
-        return `<div class="slot${now ? " now" : ""}${leaky ? " crit" : ""}" role="button" tabindex="0" data-action="slot" data-index="${i}" title="${esc(label)}" aria-label="${esc(label)}">${
+        const label = `${this._slotLabel(kind, s, true)}${s.open ? ` (${this._t("in_progress")})` : ""}: ${none ? this._t("no_data") : s.value === null ? "—" : this._amount(m, s.value)}`;
+        return `<div class="slot${now ? " now" : ""}${s.open ? " open" : ""}${none ? " none" : ""}${leaky ? " crit" : ""}" role="button" tabindex="0" data-action="slot" data-index="${i}" title="${esc(label)}" aria-label="${esc(label)}">${
           s.prev ? `<div class="prev" style="height:${pct(s.prev)}"></div>` : ""
         }${s.value !== null ? `<div class="cur" style="height:${pct(s.value)}"></div>` : ""}</div>`;
       })
@@ -1120,7 +1160,9 @@ export class UtilityMeterCard extends HTMLElement {
     return `<div class="tabs" role="group">${tabs}</div>
       <div class="chart">${bars}${avg !== null ? `<div class="avg" style="bottom:${pct(avg)}"></div>` : ""}</div>
       <div class="axis" aria-hidden="true">${axis}</div>
-      <div class="legend"><span><i class="l-cur"></i>${esc(this._tp("sub", kind, curKey))}</span><span><i class="l-prev"></i>${esc(this._tp("prev", kind, prevKey))}</span>${
+      <div class="legend"><span><i class="l-cur"></i>${esc(months ? this._t("last_months") : this._tp("sub", kind, curKey))}</span>${
+        months ? `<span><i class="l-open"></i>${esc(this._t("in_progress"))}</span>${slots.some((s) => s.value === null) ? `<span><i class="l-none"></i>${esc(this._t("no_data"))}</span>` : ""}` : ""
+      }<span><i class="l-prev"></i>${esc(months ? this._t("year_before") : this._tp("prev", kind, prevKey))}</span>${
         avg !== null ? `<span><i class="l-avg"></i>${esc(this._t("average", { value: this._amount(m, avg) }))}</span>` : ""
       }</div>`;
   }
@@ -1181,20 +1223,20 @@ export class UtilityMeterCard extends HTMLElement {
     const m = this._m;
     if (!m?.stats) return "";
     const { period, index } = this._popup;
-    const s = chartSlots(m.stats, period, m.now, m.fw, this._rolling())[index];
+    const s = this._slots(m, period)[index];
     if (!s) return "";
     const prevKey = { day: "yesterday", week: "last_week", month: "last_month", year: "last_year" }[period];
     const row = (k, v) => `<div class="row"><span class="k">${esc(k)}</span><span class="v">${esc(v)}</span></div>`;
     const cost = this._cost(m, s.value, s.from, s.to);
-    const rows = [row(this._t("consumption"), this._amount(m, s.value))];
+    const rows = [row(this._t("consumption"), s.at && s.value === null ? this._t("no_data") : this._amount(m, s.value))];
     if (cost !== null) rows.push(row(this._t("cost"), this._money(cost)));
     // Rolling: the bar of as many days before, named by its own dates (it is not the whole period before).
     const d = this._days(period);
-    const before = d ? this._slotLabel(period, { from: addDays(s.from, -d), to: addDays(s.to, -d) }, true) : this._t(prevKey);
+    const before = s.at ? this._slotLabel(period, { at: s.before }, true) : d ? this._slotLabel(period, { from: addDays(s.from, -d), to: addDays(s.to, -d) }, true) : this._t(prevKey);
     if (s.prev !== null) rows.push(row(before, this._amount(m, s.prev)));
     return `<div class="backdrop" data-action="popup_backdrop">
       <div class="modal" role="dialog" aria-modal="true" aria-label="${esc(this._slotLabel(period, s, true))}">
-        <div class="msg">${esc(this._slotLabel(period, s, true))}</div>
+        <div class="msg">${esc(`${this._slotLabel(period, s, true)}${s.open ? ` (${this._t("in_progress")})` : ""}`)}</div>
         ${rows.join("")}
         <div class="modal-actions"><button class="btn" data-action="popup_close">${esc(this._t("close"))}</button></div>
       </div>

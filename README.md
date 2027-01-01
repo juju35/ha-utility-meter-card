@@ -253,9 +253,13 @@ daily_limit: 5                       # kWh today above this → "High usage", th
 | `show_consumption` | both | `true` | Today, this week, this month and this year |
 | `show_comparison` | both | `true` | Percentage against the previous period at the same point |
 | `reference_period` | both | `days` | With `reference_id`: `days` compares whole days, `today_common` the finished hours of today both meters have (see [Two meters today](#two-meters-today-hour-by-hour-71)) |
+| `top_gaps` | both | `0` | With `reference_id`: how many of the biggest gaps between the two meters are listed under their comparison, 10 at most (see [The biggest gaps](#the-biggest-gaps-between-two-meters-80)) |
+| `gap_threshold` | both | — | With `top_gaps`: a gap is marked from this amount on, in the unit of the comparison (kWh, m³ or L) |
+| `gap_threshold_percent` | both | — | With `top_gaps`: a gap is marked from this percentage of the reference on. With both limits, both must be reached |
 | `show_chart` | both | `true` | History chart (the last days on the mini card) |
 | `chart_period` | both | `week` | Chart shown first: `day`, `week`, `month` or `year` (the tabs switch it) |
 | `period_mode` | both | `calendar` | `calendar`: this week, this month and this year; `rolling`: the last 7, 30 and 365 days, today included, against the same number of days before (see [Statistics](#statistics)). The day stays today |
+| `year_chart` | both | `calendar` | The Year tab of the chart: `calendar`, the months of this year (or the 365 days of `period_mode: rolling`); `last_12_months`, the twelve calendar months up to the current one (see [The last twelve months](#the-last-twelve-months-81)) |
 | `collapsed` | both | `[night]` | Sections folded by default, among `consumption`, `history` and `night` (`[]` to unfold everything). Click a section title (or Tab to it and press Enter or Space) to fold or unfold it; a click elsewhere folds them back |
 | `liters` | both | `true` | Water in m³ or L: amounts below 1 m³ in liters, from 1000 L in m³; `false` keeps the sensor's unit |
 | `show_cost` | both | `true` | Show the cost when a price is set |
@@ -511,3 +515,38 @@ reference_period: today_common
 - The gap keeps its sign, in kWh and in percent. A zero reference leaves the percentage blank.
 - A meter with a single reading a day has no hours to compare: whole days stay the rule, as without the option.
 - It takes the place of `last_complete` for the comparison only: the consumption shown stays the one `last_complete` chooses.
+
+### The biggest gaps between two meters (#80)
+
+A gap of +1.2 kWh in the morning and one of −1.2 kWh in the evening make a perfect total. `top_gaps` lists the hours where the two meters differ the most (the days, when one of them has a single reading a day), with both values and the signed gap:
+
+```yaml
+type: custom:utility-meter-card
+entity: sensor.ecojoko_energy
+reference_id: "linky:00000000000000"
+reference_period: today_common
+top_gaps: 3
+gap_threshold: 0.5
+gap_threshold_percent: 10
+```
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/juju35/ha-utility-meter-card/main/screenshots/card-gaps-dark.png"><img src="https://raw.githubusercontent.com/juju35/ha-utility-meter-card/main/screenshots/card-gaps.png" alt="the biggest gaps between two meters" width="400"></picture>
+
+- Only the complete intervals both meters have are read, those of the comparison shown above the list.
+- With both limits, a gap is marked when it reaches both, whatever its sign: 100 % of a few Wh is not.
+- A reference at zero keeps its gap in kWh and has no percentage, so it never reaches a limit in percent.
+
+### The last twelve months (#81)
+
+With `year_chart: last_12_months`, the Year tab becomes **12 months**: a bar for each calendar month up to the current one, in Home Assistant's time zone, beside the same month a year before. In January, February to December of last year stay on screen.
+
+```yaml
+type: custom:utility-meter-card
+entity: sensor.water_meter
+chart_period: year
+year_chart: last_12_months
+```
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/juju35/ha-utility-meter-card/main/screenshots/card-12-months-dark.png"><img src="https://raw.githubusercontent.com/juju35/ha-utility-meter-card/main/screenshots/card-12-months.png" alt="the last twelve calendar months" width="400"></picture>
+
+The current month is hatched and left out of the average. A month without statistics is a dashed box, a month at 0 has no bar. The tile of the year does not change.
