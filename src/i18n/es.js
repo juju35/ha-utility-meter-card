@@ -31,7 +31,7 @@ export default {
   leak_section: "Detección de fugas", flow_entity: "Sensor de caudal", leak_entity: "Sensor de fugas", leak_start: "Inicio de la franja nocturna", leak_end: "Fin de la franja nocturna",
   leak_threshold: "Umbral (L/h para el agua)", daily_limit: "Límite diario", sources_section: "Fuentes de datos", statistic_id: "Estadística (en lugar de la del sensor)",
   today_entity: "Contador de consumo (diario)", week_entity: "Contador de consumo (semanal)", month_entity: "Contador de consumo (mensual)", year_entity: "Contador de consumo (anual)",
-  zoom: "Botón de detalle", zoom_helper: "Cambia la minitarjeta a la tarjeta completa y viceversa", language: "Idioma", lang_auto: "Automático (Home Assistant)", illustration: "Cabecera ilustrada", illustration_theme: "Ambiente de la cabecera", theme_auto: "Automático (sigue el tema)", theme_day: "Día", theme_night: "Noche",
+  zoom: "Botón de detalle", zoom_helper: "Cambia la minitarjeta a la tarjeta completa y viceversa", language: "Idioma", lang_auto: "Automático (Home Assistant)", animations: "Animaciones", illustration: "Cabecera ilustrada", illustration_theme: "Ambiente de la cabecera", theme_auto: "Automático (sigue el tema)", theme_day: "Día", theme_night: "Noche",
   valve_entity: "Válvula de corte", valve_open: "Válvula abierta", valve_closed: "Válvula cerrada", valve_opening: "Abriendo…", valve_closing: "Cerrando…", valve_do_open: "Abrir la válvula", valve_do_close: "Cerrar la válvula",
   watch: "Vigilancia de fugas",
   status_continuous: "Flujo continuo",

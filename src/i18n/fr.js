@@ -32,7 +32,7 @@ export default {
   leak_section: "Détection de fuite", flow_entity: "Capteur de débit", leak_entity: "Détecteur de fuite", leak_start: "Début de la plage nocturne", leak_end: "Fin de la plage nocturne",
   leak_threshold: "Seuil (L/h pour l'eau)", daily_limit: "Limite journalière", sources_section: "Sources de données", statistic_id: "Statistique (au lieu de celle du capteur)",
   today_entity: "Compteur de services (journalier)", week_entity: "Compteur de services (hebdomadaire)", month_entity: "Compteur de services (mensuel)", year_entity: "Compteur de services (annuel)",
-  zoom: "Bouton détail", zoom_helper: "Bascule la mini-carte vers la carte complète et inversement", language: "Langue", lang_auto: "Automatique (Home Assistant)", illustration: "En-tête illustré", illustration_theme: "Ambiance de l'en-tête", theme_auto: "Automatique (suit le thème)", theme_day: "Jour", theme_night: "Nuit",
+  zoom: "Bouton détail", zoom_helper: "Bascule la mini-carte vers la carte complète et inversement", language: "Langue", lang_auto: "Automatique (Home Assistant)", animations: "Animations", illustration: "En-tête illustré", illustration_theme: "Ambiance de l'en-tête", theme_auto: "Automatique (suit le thème)", theme_day: "Jour", theme_night: "Nuit",
   valve_entity: "Vanne d'arrêt", valve_open: "Vanne ouverte", valve_closed: "Vanne fermée", valve_opening: "Ouverture…", valve_closing: "Fermeture…", valve_do_open: "Ouvrir la vanne", valve_do_close: "Fermer la vanne",
   watch: "Surveillance des fuites",
   status_continuous: "Écoulement continu",

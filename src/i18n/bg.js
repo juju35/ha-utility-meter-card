@@ -31,7 +31,7 @@ export default {
   leak_section: "Откриване на течове", flow_entity: "Сензор за дебит", leak_entity: "Сензор за теч", leak_start: "Начало на нощния период", leak_end: "Край на нощния период",
   leak_threshold: "Праг (L/ч за вода)", daily_limit: "Дневен лимит", sources_section: "Източници на данни", statistic_id: "Статистика (вместо тази на сензора)",
   today_entity: "Брояч на потребление (дневен)", week_entity: "Брояч на потребление (седмичен)", month_entity: "Брояч на потребление (месечен)", year_entity: "Брояч на потребление (годишен)",
-  zoom: "Бутон за подробности", zoom_helper: "Превключва мини картата към пълната карта и обратно", language: "Език", lang_auto: "Автоматично (Home Assistant)", illustration: "Илюстрирана заглавка", illustration_theme: "Изглед на заглавката", theme_auto: "Автоматично (следва темата)", theme_day: "Ден", theme_night: "Нощ",
+  zoom: "Бутон за подробности", zoom_helper: "Превключва мини картата към пълната карта и обратно", language: "Език", lang_auto: "Автоматично (Home Assistant)", animations: "Анимации", illustration: "Илюстрирана заглавка", illustration_theme: "Изглед на заглавката", theme_auto: "Автоматично (следва темата)", theme_day: "Ден", theme_night: "Нощ",
   valve_entity: "Спирателен вентил", valve_open: "Вентилът е отворен", valve_closed: "Вентилът е затворен", valve_opening: "Отваряне…", valve_closing: "Затваряне…", valve_do_open: "Отвори вентила", valve_do_close: "Затвори вентила",
   watch: "Наблюдение за течове",
   status_continuous: "Непрекъснат поток",

@@ -31,7 +31,7 @@ export default {
   leak_section: "Wykrywanie wycieków", flow_entity: "Czujnik przepływu", leak_entity: "Czujnik wycieku", leak_start: "Początek okna nocnego", leak_end: "Koniec okna nocnego",
   leak_threshold: "Próg (L/h dla wody)", daily_limit: "Dzienny limit", sources_section: "Źródła danych", statistic_id: "Statystyka (zamiast statystyki czujnika)",
   today_entity: "Licznik mediów (dzienny)", week_entity: "Licznik mediów (tygodniowy)", month_entity: "Licznik mediów (miesięczny)", year_entity: "Licznik mediów (roczny)",
-  zoom: "Przycisk szczegółów", zoom_helper: "Przełącza minikartę na pełną kartę i z powrotem", language: "Język", lang_auto: "Automatycznie (Home Assistant)", illustration: "Ilustrowany nagłówek", illustration_theme: "Wygląd nagłówka", theme_auto: "Automatycznie (według motywu)", theme_day: "Dzień", theme_night: "Noc",
+  zoom: "Przycisk szczegółów", zoom_helper: "Przełącza minikartę na pełną kartę i z powrotem", language: "Język", lang_auto: "Automatycznie (Home Assistant)", animations: "Animacje", illustration: "Ilustrowany nagłówek", illustration_theme: "Wygląd nagłówka", theme_auto: "Automatycznie (według motywu)", theme_day: "Dzień", theme_night: "Noc",
   valve_entity: "Zawór odcinający", valve_open: "Zawór otwarty", valve_closed: "Zawór zamknięty", valve_opening: "Otwieranie…", valve_closing: "Zamykanie…", valve_do_open: "Otwórz zawór", valve_do_close: "Zamknij zawór",
   watch: "Kontrola wycieków",
   status_continuous: "Ciągły przepływ",

@@ -31,7 +31,7 @@ export default {
   leak_section: "Lekdetectie", flow_entity: "Debietsensor", leak_entity: "Leksensor", leak_start: "Begin van de nachtperiode", leak_end: "Einde van de nachtperiode",
   leak_threshold: "Drempel (L/u voor water)", daily_limit: "Daglimiet", sources_section: "Gegevensbronnen", statistic_id: "Statistiek (in plaats van die van de sensor)",
   today_entity: "Verbruiksmeter (dagelijks)", week_entity: "Verbruiksmeter (wekelijks)", month_entity: "Verbruiksmeter (maandelijks)", year_entity: "Verbruiksmeter (jaarlijks)",
-  zoom: "Detailknop", zoom_helper: "Schakelt de minikaart naar de volledige kaart en terug", language: "Taal", lang_auto: "Automatisch (Home Assistant)", illustration: "Geïllustreerde koptekst", illustration_theme: "Sfeer van de koptekst", theme_auto: "Automatisch (volgt het thema)", theme_day: "Dag", theme_night: "Nacht",
+  zoom: "Detailknop", zoom_helper: "Schakelt de minikaart naar de volledige kaart en terug", language: "Taal", lang_auto: "Automatisch (Home Assistant)", animations: "Animaties", illustration: "Geïllustreerde koptekst", illustration_theme: "Sfeer van de koptekst", theme_auto: "Automatisch (volgt het thema)", theme_day: "Dag", theme_night: "Nacht",
   valve_entity: "Afsluitklep", valve_open: "Klep open", valve_closed: "Klep dicht", valve_opening: "Opent…", valve_closing: "Sluit…", valve_do_open: "Klep openen", valve_do_close: "Klep sluiten",
   watch: "Lekbewaking",
   status_continuous: "Doorlopende stroming",

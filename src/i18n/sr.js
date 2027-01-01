@@ -31,7 +31,7 @@ export default {
   leak_section: "Откривање цурења", flow_entity: "Сензор протока", leak_entity: "Сензор цурења", leak_start: "Почетак ноћног периода", leak_end: "Крај ноћног периода",
   leak_threshold: "Праг (L/h за воду)", daily_limit: "Дневно ограничење", sources_section: "Извори података", statistic_id: "Статистика (уместо статистике сензора)",
   today_entity: "Бројач потрошње (дневни)", week_entity: "Бројач потрошње (недељни)", month_entity: "Бројач потрошње (месечни)", year_entity: "Бројач потрошње (годишњи)",
-  zoom: "Дугме за детаље", zoom_helper: "Пребацује мини картицу на пуну картицу и назад", language: "Језик", lang_auto: "Аутоматски (Home Assistant)", illustration: "Илустровано заглавље", illustration_theme: "Слика заглавља", theme_auto: "Аутоматски (прати тему)", theme_day: "Дан", theme_night: "Ноћ",
+  zoom: "Дугме за детаље", zoom_helper: "Пребацује мини картицу на пуну картицу и назад", language: "Језик", lang_auto: "Аутоматски (Home Assistant)", animations: "Анимације", illustration: "Илустровано заглавље", illustration_theme: "Слика заглавља", theme_auto: "Аутоматски (прати тему)", theme_day: "Дан", theme_night: "Ноћ",
   valve_entity: "Запорни вентил", valve_open: "Вентил отворен", valve_closed: "Вентил затворен", valve_opening: "Отвара се…", valve_closing: "Затвара се…", valve_do_open: "Отвори вентил", valve_do_close: "Затвори вентил",
   watch: "Надзор цурења",
   status_continuous: "Непрекидан проток",

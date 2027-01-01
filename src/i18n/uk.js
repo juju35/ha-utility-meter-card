@@ -31,7 +31,7 @@ export default {
   leak_section: "Виявлення витоків", flow_entity: "Датчик витрати", leak_entity: "Датчик протікання", leak_start: "Початок нічного інтервалу", leak_end: "Кінець нічного інтервалу",
   leak_threshold: "Поріг (л/год для води)", daily_limit: "Денний ліміт", sources_section: "Джерела даних", statistic_id: "Статистика (замість статистики датчика)",
   today_entity: "Лічильник споживання (денний)", week_entity: "Лічильник споживання (тижневий)", month_entity: "Лічильник споживання (місячний)", year_entity: "Лічильник споживання (річний)",
-  zoom: "Кнопка подробиць", zoom_helper: "Перемикає міні-картку на повну й назад", language: "Мова", lang_auto: "Автоматично (Home Assistant)", illustration: "Ілюстрований заголовок", illustration_theme: "Вигляд заголовка", theme_auto: "Автоматично (за темою)", theme_day: "День", theme_night: "Ніч",
+  zoom: "Кнопка подробиць", zoom_helper: "Перемикає міні-картку на повну й назад", language: "Мова", lang_auto: "Автоматично (Home Assistant)", animations: "Анімації", illustration: "Ілюстрований заголовок", illustration_theme: "Вигляд заголовка", theme_auto: "Автоматично (за темою)", theme_day: "День", theme_night: "Ніч",
   valve_entity: "Запірний кран", valve_open: "Кран відкрито", valve_closed: "Кран закрито", valve_opening: "Відкривається…", valve_closing: "Закривається…", valve_do_open: "Відкрити кран", valve_do_close: "Закрити кран",
   watch: "Контроль протікань",
   status_continuous: "Безперервна витрата",

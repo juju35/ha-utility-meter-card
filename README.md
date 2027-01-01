@@ -244,6 +244,7 @@ daily_limit: 5                       # kWh today above this → "High usage", th
 | `show_subtitle` | both | `true` | Show the subtitle (the kind of meter; the index on the mini card) |
 | `meter_type` | both | `auto` | `auto` (from the device class, else the unit: Wh/kWh/MWh electricity, MJ/GJ gas, a volume water), `water`, `gas` or `electricity`: icon, colors, drawing, liters and leak detection default |
 | `illustration` | both | `true` | Illustrated header (the meter drawn big in its place, 90 px); `false` for the classic header with the meter in the card |
+| `animations` | both | `true` | The animations and the transitions: `false` stops everything that moves in this card, as the reduced motion setting of the system does for all of them |
 | `illustration_theme` | both | `auto` | Illustrated header: `auto` (follows the Home Assistant theme: night with a dark theme — dark mode or a dark theme picked on its own — day with a light theme), `day` or `night` |
 | `show_picture` | both | `true` | Show the drawn meter, animated by its state |
 | `picture_style` | both | `auto` | Electricity drawing: `auto` (submeter when a power sensor is set, else digital), `digital`, `disc` or `submeter` |

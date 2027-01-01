@@ -31,7 +31,7 @@ export default {
   leak_section: "Обнаружение утечек", flow_entity: "Датчик расхода", leak_entity: "Датчик протечки", leak_start: "Начало ночного интервала", leak_end: "Конец ночного интервала",
   leak_threshold: "Порог (л/ч для воды)", daily_limit: "Дневной лимит", sources_section: "Источники данных", statistic_id: "Статистика (вместо статистики датчика)",
   today_entity: "Счётчик потребления (за день)", week_entity: "Счётчик потребления (за неделю)", month_entity: "Счётчик потребления (за месяц)", year_entity: "Счётчик потребления (за год)",
-  zoom: "Кнопка подробностей", zoom_helper: "Переключает мини-карточку на полную и обратно", language: "Язык", lang_auto: "Автоматически (Home Assistant)", illustration: "Иллюстрированный заголовок", illustration_theme: "Вид заголовка", theme_auto: "Автоматически (по теме)", theme_day: "День", theme_night: "Ночь",
+  zoom: "Кнопка подробностей", zoom_helper: "Переключает мини-карточку на полную и обратно", language: "Язык", lang_auto: "Автоматически (Home Assistant)", animations: "Анимации", illustration: "Иллюстрированный заголовок", illustration_theme: "Вид заголовка", theme_auto: "Автоматически (по теме)", theme_day: "День", theme_night: "Ночь",
   valve_entity: "Запорный кран", valve_open: "Кран открыт", valve_closed: "Кран закрыт", valve_opening: "Открывается…", valve_closing: "Закрывается…", valve_do_open: "Открыть кран", valve_do_close: "Закрыть кран",
   watch: "Контроль протечек",
   status_continuous: "Непрерывный расход",
