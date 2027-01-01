@@ -259,16 +259,16 @@ daily_limit: 5                       # kWh today above this → "High usage", th
 | `liters` | both | `true` | Water in m³ or L: amounts below 1 m³ in liters, from 1000 L in m³; `false` keeps the sensor's unit |
 | `show_cost` | both | `true` | Show the cost when a price is set |
 | `price` | both | — | Price per m³ (per the sensor's unit when it is not metric) or per kWh |
-| `price_entity` | both | — (Veolia Compteur, Suez Water: their *Water price* sensor) | Entity holding the price, instead of `price` |
+| `price_entity` | both | — (Veolia Compteur, Suez Water: their *Water price* sensor) | Entity holding the price (`sensor`, `input_number` or `number`), instead of `price` |
 | `price_tiers` | both | — | **YAML only** (a list has no visual selector). Price per tier of the month's consumption, in the billed quantity (kWh, m³…): `[{ up_to: 120, price: 29.85 }, { up_to: 300, price: 36.45 }, { price: 40.54 }]`. Sorted by `up_to`; the last one, without `up_to` (or `null`), is the price beyond; without it the last price goes on. Entries with a price that is not a number of 0 or more are ignored; an empty list is the same as none. Tiers come before `price` and `price_entity` |
 | `price_tiers_entity` | both | — | A sensor whose `tiers` attribute is such a list (`up_to_kwh` is read as `up_to`), when `price_tiers` is not set. Unavailable, or without a valid list: `price` / `price_entity` |
 | `billing_day` | both | `1` | 1 to 28: the day of the month the tiers start again from the first one |
 | `household_usage` | both | — | Monthly consumption of the **whole home** (in kWh, m³…), when the meter only measures a device or a socket: all its consumption is then priced at the home's average price (the cost of this usage by tiers, divided by this usage), so that the sub-meters add up to the bill. Needs tiers |
-| `household_usage_entity` | both | — | A sensor holding it, instead of `household_usage` (its unit, Wh, MWh…, is converted when known); falls back to `household_usage` when it is unavailable, or 0 or less |
+| `household_usage_entity` | both | — | A `sensor`, `input_number` or `number` holding it, instead of `household_usage` (its unit, Wh, MWh…, is converted when known); falls back to `household_usage` when it is unavailable, or 0 or less |
 | `currency` | both | Home Assistant's | Currency code, e.g. `EUR`, `CHF` |
 | `price_unit` | both | `volume` (`energy` for electricity) | `volume` (price per m³) or `energy` (price per kWh) |
 | `conversion_factor` | both | `11.2` | kWh per m³, to price a gas meter counting m³ per kWh (or an energy meter per m³); on your gas bill |
-| `conversion_factor_entity` | both | — | A sensor holding the conversion factor (kWh per m³), instead of the fixed `conversion_factor` — e.g. the daily factor GRDF publishes; falls back to `conversion_factor` when it is unavailable |
+| `conversion_factor_entity` | both | — | A `sensor`, `input_number` or `number` holding the conversion factor (kWh per m³), instead of the fixed `conversion_factor` — e.g. the daily factor GRDF publishes; falls back to `conversion_factor` when it is unavailable |
 | `leak_detection` | both | `true` for water, `false` for gas | Night leak detection |
 | `leak_start` / `leak_end` | both | `01:00` / `05:00` | Night window, a continuous flow through it being a leak; it may cross midnight (`23:00` → `06:00`) |
 | `leak_threshold` | both | `2` (water) / `0.05` (gas) | Lowest use per hour counted as flowing: L/h for water, the sensor's unit per hour for gas |

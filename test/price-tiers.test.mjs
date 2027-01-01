@@ -327,6 +327,17 @@ test("editor: the tier fields are listed, with their help, and the price_tiers l
   assert.equal(out.billing_day, 15);
 });
 
+test("editor: a price, a usage or a factor kept in a helper can be picked", () => {
+  const ed = new um.Editor();
+  ed.setConfig({ entity: "sensor.electricity_meter" });
+  ed.hass = { states, language: "en" };
+  const flat = (list) => list.flatMap((f) => (f.schema ? flat(f.schema) : [f]));
+  const domain = (name) => flat(ed.children[0].schema).find((f) => f.name === name).selector.entity.domain;
+  for (const n of ["price_entity", "household_usage_entity", "conversion_factor_entity"]) assert.deepEqual(clone(domain(n)), ["sensor", "input_number", "number"], n);
+  // The tiers are an attribute, which a helper does not have.
+  assert.equal(domain("price_tiers_entity"), "sensor");
+});
+
 test("amounts: the decimals of the currency, none for the yen", () => {
   assert.equal(um.fmtMoney(12.257, "JPY", "en"), "¥12");
   assert.equal(um.fmtMoney(12.257, "EUR", "en"), "€12.26");

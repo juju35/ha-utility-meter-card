@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.13.1 - 2027-01-01
+
+### Fixes
+- Visual editor: the price, the conversion factor and the monthly usage of the whole home can be picked among `input_number` and `number` entities too, not only sensors. The card already read them when set in YAML (#72).
+
 ## 1.13.0 - 2027-01-01
 
 ### Features
