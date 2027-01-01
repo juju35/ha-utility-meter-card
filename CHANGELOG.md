@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.13.2 - 2027-01-01
+
+### Fixes
+- **Header icon**: a gas meter now shows a Material Design icon, as on the other cards.
+
 ## 1.13.1 - 2027-01-01
 
 ### Fixes
