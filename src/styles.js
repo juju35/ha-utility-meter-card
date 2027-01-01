@@ -86,6 +86,20 @@ export const BASE_STYLE = `
   .zoom:hover { background: color-mix(in srgb, var(--um-idle) 16%, transparent); color: var(--primary-text-color); }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
   @container um-card (max-width: 230px) { .header { gap: 6px; } }
+  /* Two meters over the hours of today they share (#71). */
+  .today { --pri: #0064ad; --ref: #c26a1e; }
+  .today.dk { --pri: #73c7ff; --ref: #ffb454; }
+  .today .k { font-size: 12px; color: var(--secondary-text-color); } .today > .k { margin-top: 4px; }
+  .today { font-size: 13px; } .today b { font-weight: 500; } .today .gap b { font-size: 16px; }
+  .today .gap { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
+  .today .cover { padding: 1px 8px; border-radius: 10px; font-size: 11px; line-height: 16px; white-space: nowrap; background: color-mix(in srgb, var(--success-color, #43a047) 16%, transparent); }
+  .today .cover.part { background: color-mix(in srgb, var(--warning-color, #ffa600) 24%, transparent); }
+  .today svg { display: block; width: 100%; height: auto; margin: 6px 0 2px; }
+  .today rect.pri { fill: var(--pri); } .today rect.ref { fill: var(--ref); opacity: .75; }
+  .today rect.none { fill: none; stroke: var(--warning-color, #ffa600); stroke-width: 1; stroke-dasharray: 3 3; }
+  .today i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; }
+  .today i.pri { background: var(--pri); } .today i.ref { background: var(--ref); opacity: .75; }
+  .today .note { font-size: 12px; color: var(--secondary-text-color); margin-top: 4px; }
 `;
 
 // In-card popup: a backdrop over the card with a small dialog at the top of the card, so that it stays in view.

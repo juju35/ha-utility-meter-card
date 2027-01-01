@@ -80,21 +80,25 @@ export function mockStatistics(msg) {
     const h = d.getHours();
     if (id === "sensor.gas_meter") return GAS[h] * SEASON[d.getMonth()] * f;
     if (id === "sensor.electricity_meter") return ELEC[h] * f * (1 + 0.2 * Math.sin(d.getMonth() / 1.9));
+    // The grid operator's meter: a little above, late by a few hours, one hour of the morning missing.
+    if (id === "linky:home") return hourValue("sensor.electricity_meter", t) * 1.055;
     if (id === "sensor.cottage_water_meter") return ((WATER[h] * 0.45 * f + 4) / 1000);
     if (id === "sensor.water_meter_flat") return (WATER[h] * f + (t >= Date.parse("2026-11-12T06:00:00Z") ? 24 : 0)) / 1000;
     if (id === "sensor.water_meter") return (WATER[h] * f * (1 + 0.15 * Math.sin(d.getMonth() / 1.9))) / 1000;
     return 0;
   };
+  if (msg.type === "recorder/get_statistics_metadata") return msg.statistic_ids.map((statistic_id) => ({ statistic_id, statistics_unit_of_measurement: "kWh" }));
   const now = Date.now();
   const start = Date.parse(msg.start_time);
   const end = Math.min(Date.parse(msg.end_time), now);
   const out = {};
   for (const id of msg.statistic_ids) {
-    if (!["sensor.water_meter", "sensor.cottage_water_meter", "sensor.water_meter_flat", "sensor.gas_meter", "sensor.electricity_meter"].includes(id)) continue;
+    if (!["sensor.water_meter", "sensor.cottage_water_meter", "sensor.water_meter_flat", "sensor.gas_meter", "sensor.electricity_meter", "linky:home"].includes(id)) continue;
     const rows = [];
     if (msg.period === "hour") {
       for (let t = Math.floor(start / HOUR) * HOUR; t < end; t += HOUR) {
         const share = Math.min(1, (end - t) / HOUR);
+        if (id === "linky:home" && (now - t < 4 * HOUR || t === Math.floor(now / 86400000) * 86400000 + 8 * HOUR)) continue;
         rows.push({ start: t, end: t + HOUR, change: hourValue(id, t) * share });
       }
     } else {

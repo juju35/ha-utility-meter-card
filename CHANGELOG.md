@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Features
+- Comparing two meters: `reference_period: today_common` compares the finished hours of today that both meters have. An hour missing on one side is left out of both and named, the coverage is told ("11 of 12 h") (#71).
+
 ### Performance
 - The JavaScript files of the release are minified: they are about a quarter smaller, so dashboards download and read them faster. Nothing else changes.
 

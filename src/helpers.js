@@ -939,6 +939,22 @@ export const compareMeters = (primary, reference, boundaries, now) => {
   return { unit, primary: total, reference: base, delta, percent: base === 0 ? null : (100 * delta) / base, end, slots, count, partial: count < slots.length };
 };
 
+// #71: the hours of today that both meters have finished, from midnight to the last one they share: `hours` are the starts
+// of today's hours, the current one included. An hour missing on one side is left out of both and told in `missing`.
+export const commonToday = (primary, reference, hours, now) => {
+  const all = compareMeters(primary, reference, hours, now);
+  if (!all) return null;
+  const has = (meter, { s, e }) => meter.rows.filter((r) => r.s === s && r.e === e && Number.isFinite(r.v)).length === 1;
+  const slots = all.slots.filter((p) => p.e <= all.end);
+  const missing = { primary: [], reference: [] };
+  for (const slot of slots) {
+    if (slot.primary !== null) continue;
+    if (!has(primary, slot)) missing.primary.push(slot);
+    if (!has(reference, slot)) missing.reference.push(slot);
+  }
+  return { ...all, slots, partial: all.count < slots.length, missing };
+};
+
 // #45: a meter by whole days, `bounds` being their starts: its single reading of the day, or its hours when none is
 // missing. A day without its reading, with two, or not over yet, is left out.
 export const wholeDays = (meter, bounds, daily, now) => ({

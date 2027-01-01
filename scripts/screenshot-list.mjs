@@ -10,6 +10,9 @@ const leak = { entity: "sensor.cottage_water_meter", leak_entity: "binary_sensor
 const running = { entity: "sensor.water_meter_flat", price: 3.9, chart_period: "day" };
 const elec = { entity: "sensor.electricity_meter", flow_entity: "sensor.electricity_power", price_entity: "sensor.electricity_price" };
 
+// Two meters over the hours of today they share.
+const compared = { ...elec, primary_name: "Ecojoko", reference_id: "linky:home", reference_name: "Enedis", reference_period: "today_common", picture_style: "digital" };
+
 const twins = (file, type, width, config, extra = {}, first = "light") => {
   const other = first === "light" ? "dark" : "light";
   return [
@@ -28,6 +31,8 @@ export const shots = [
   ...twins("card-month", "utility-meter-card", 460, { ...water, chart_period: "month", collapsed: ["consumption"] }),
   ...twins("mini-card", "utility-meter-mini-card", 380, water),
   ...twins("mini-card-gas", "utility-meter-mini-card", 380, gas, {}, "dark"),
+  ...twins("card-today-common", "utility-meter-card", 460, compared),
+  ...twins("mini-card-today-common", "utility-meter-mini-card", 380, compared),
   ...twins("mini-card-electricity", "utility-meter-mini-card", 380, { ...elec, picture_style: "digital" }, {}, "dark"),
   ...twins("mini-card-leak", "utility-meter-mini-card", 380, leak),
   ...twins("mini-card-zoom", "utility-meter-mini-card", 460, water, { clicks: [".zoom"] }, "dark"),
