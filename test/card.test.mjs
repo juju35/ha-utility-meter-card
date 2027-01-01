@@ -1278,3 +1278,52 @@ test("rolling: the details of a bar name the days it is compared with", async ()
   assert.match(card._popupHtml(), /<span class="k">Thursday, November 5</);
   assert.doesNotMatch(card._popupHtml(), /Previous 7 days/);
 });
+
+test("monthSlots: twelve calendar months in the time zone of Home Assistant, a missing month is not a zero (#81)", () => {
+  // Months of Auckland (UTC+13 in summer): each starts at 11:00 or 12:00 UTC the day before.
+  const start = (y, m) => Date.parse(new Date(Date.UTC(y, m, 1)).toISOString()) - 13 * HOUR;
+  const row = (y, m, v) => ({ s: start(y, m), e: start(y, m + 1), v });
+  const at = Date.UTC(2027, 0, 1) - 5 * HOUR; // already January there, still December in UTC
+  const slots = plain(um.monthSlots([row(2026, 0, 9), row(2026, 1, 28), row(2026, 2, 0), row(2026, 11, 31), row(2027, 0, 1)], at, "Pacific/Auckland"));
+  assert.equal(slots.length, 12);
+  assert.deepEqual([slots[0].value, slots[1].value, slots[2].value, slots[10].value, slots[11].value], [28, 0, null, 31, 1]);
+  assert.equal(new Date(slots[0].at).toISOString().slice(0, 7), "2026-02");
+  assert.equal(new Date(slots[11].at).toISOString().slice(0, 7), "2027-01");
+  assert.deepEqual(slots.map((s) => s.open), [...Array(11).fill(false), true]);
+  assert.equal(slots[11].prev, 9);
+  assert.deepEqual(plain(um.monthSlots(undefined, at, "UTC")).map((s) => s.value), Array(12).fill(null));
+});
+
+test("year_chart: last_12_months names the tab, the month in progress and a month without data (#81)", async () => {
+  const gone = (msg) => {
+    const out = mockStatistics(msg);
+    if (msg.period === "month") out["sensor.water_meter"] = out["sensor.water_meter"].filter((r) => new Date(r.start).toISOString().slice(0, 7) !== "2026-03");
+    return out;
+  };
+  const { card, hass, html } = await newCard({ chart_period: "year", year_chart: "last_12_months" }, { stats: gone });
+  const shown = html().replace(/<style>[\s\S]*?<\/style>/, "");
+  assert.match(shown, /data-period="year" aria-pressed="true">12 months</);
+  assert.equal(shown.match(/data-action="slot"/g).length, 12);
+  assert.match(shown, /aria-label="December 2025: /);
+  assert.match(shown, /class="slot now open"[^>]*aria-label="November 2026 \(in progress\): /);
+  assert.match(shown, /class="slot none"[^>]*aria-label="March 2026: no data"/);
+  const asked = hass.calls?.filter?.((c) => JSON.stringify(c).includes('"month"'));
+  if (asked) assert.equal(asked.length, 1);
+  click(card, { action: "slot", index: "11" });
+  assert.match(html(), /November 2026 \(in progress\)[\s\S]*November 2025/);
+  // Without the option, the recorder is not asked for the months.
+  const messages = [];
+  await newCard({ chart_period: "year" }, { stats: (msg) => (messages.push(msg.period), mockStatistics(msg)) });
+  assert.ok(!messages.includes("month"));
+});
+
+test("biggestGaps: the largest first, marked only when both limits are reached (#80)", () => {
+  const slot = (i, primary, reference) => ({ s: i * HOUR, e: (i + 1) * HOUR, primary, reference });
+  const slots = [slot(0, 2.2, 1), slot(1, 0, 1.2), slot(2, null, null), slot(3, 0.004, 0.002), slot(4, 0.6, 0), slot(5, 1, 1), slot(6, 10.5, 10)];
+  const of = (n, limits) => plain(um.biggestGaps(slots, n, limits));
+  assert.deepEqual(of(3).map((g) => [g.s / HOUR, Number(g.delta.toFixed(3)), g.over]), [[0, 1.2, false], [1, -1.2, false], [4, 0.6, false]]);
+  assert.deepEqual(of(9, { amount: 0.5, percent: 10 }).map((g) => [g.s / HOUR, g.over]), [[0, true], [1, true], [4, false], [6, false], [3, false]]);
+  assert.equal(of(9).find((g) => g.s === 4 * HOUR).percent, null);
+  assert.equal(of(9, { amount: 0.5 }).find((g) => g.s === 4 * HOUR).over, true);
+  assert.equal(of(9, { percent: 100 }).find((g) => g.s === 3 * HOUR).over, true);
+});

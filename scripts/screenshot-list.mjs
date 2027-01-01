@@ -29,6 +29,8 @@ export const shots = [
   ...twins("card-running", "utility-meter-card", 460, running, {}, "dark"),
   ...twins("card-popup", "utility-meter-card", 460, water, { clicks: ['[data-action="slot"][data-index="2"]'] }, "dark"),
   ...twins("card-month", "utility-meter-card", 460, { ...water, chart_period: "month", collapsed: ["consumption"] }),
+  ...twins("card-12-months", "utility-meter-card", 460, { ...water, chart_period: "year", year_chart: "last_12_months", collapsed: ["consumption"] }),
+  ...twins("card-gaps", "utility-meter-card", 460, { ...compared, top_gaps: 3, gap_threshold: 0.07, gap_threshold_percent: 5 }),
   ...twins("mini-card", "utility-meter-mini-card", 380, water),
   ...twins("mini-card-gas", "utility-meter-mini-card", 380, gas, {}, "dark"),
   ...twins("card-today-common", "utility-meter-card", 460, compared),
