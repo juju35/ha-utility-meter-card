@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.13.0 - 2027-01-01
 
 ### Features
 - Comparing two meters: `reference_period: today_common` compares the finished hours of today that both meters have. An hour missing on one side is left out of both and named, the coverage is told ("11 of 12 h") (#71).
