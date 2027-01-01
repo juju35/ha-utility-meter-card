@@ -4,7 +4,7 @@
 import { METERS, meterScene } from "./scene-meter.js";
 import { bannerScene, fitScene, markAt } from "./scene-banner.js";
 import { DEFAULT_COLLAPSED, DEFAULT_LEAK, DEFAULT_WATCH, HOUR, ICONS, MIN_REFETCH_MS, PERIODS, REFETCH_MS, ROLLING_DAYS, TYPES } from "./core.js";
-import { ART_STYLE, BANNER_STYLE, ENERGY_KWH, VOLUME_L, addDays, atMinutes, chartSlots, compareMeters, convert, digitsOf, electricArt, esc, firstWeekday, fmtAmount, fmtMoney, fmtNum, fmtPct, gasArt, indexDigits, intlLocale, isEnergy, isMetricVolume, flowRun, isOutside, leakThreshold, listMeters, meterType, nightCheck, usualCheck, normUnit, num, parseTime, periodValues, sharedWS, startOfDay, startOfYear, statRows, svgIcon, t, umIsNight, utilityMeters, valid, dailyOnly, IMPORTED, importedSiblings, importedStatistic, watchOutside, waterArt, billingDay, costRows, intervalCost, normTiers, periodStart, tierCost, tierPriceAt, oneADay, wholeDays } from "./helpers.js";
+import { ART_STYLE, BANNER_STYLE, ENERGY_KWH, VOLUME_L, addDays, atMinutes, chartSlots, commonToday, compareMeters, convert, digitsOf, electricArt, esc, firstWeekday, fmtAmount, fmtMoney, fmtNum, fmtPct, gasArt, indexDigits, intlLocale, isEnergy, isMetricVolume, flowRun, isOutside, leakThreshold, listMeters, meterType, nightCheck, usualCheck, normUnit, num, parseTime, periodValues, sharedWS, startOfDay, startOfYear, statRows, svgIcon, t, umIsNight, utilityMeters, valid, dailyOnly, IMPORTED, importedSiblings, importedStatistic, watchOutside, waterArt, billingDay, costRows, intervalCost, normTiers, periodStart, tierCost, tierPriceAt, oneADay, wholeDays } from "./helpers.js";
 import { BASE_STYLE, DIALOG_STYLE, FULL_STYLE, MINI_STYLE, umMorph } from "./styles.js";
 
 export let _umUid = 0;
@@ -453,12 +453,14 @@ export class UtilityMeterCard extends HTMLElement {
     const latest = days.filter((d) => d.pair && !d.pair.partial).at(-1);
     const week = days.slice(-7);
     const sum = compareMeters(dayA, dayB, byDay ? bounds.slice(-8) : hours.slice(edges.at(-8), edges.at(-1) + 1), now);
-    return { last, latest, week, sum, byDay, incomplete: days.at(-1)?.single?.partial };
+    const today = byDay ? null : commonToday(a, b, hours.slice(edges.at(-1)), now);
+    return { last, latest, week, sum, today, byDay, incomplete: days.at(-1)?.single?.partial };
   }
 
   _comparison(m, mini = false) {
     const c = this._config;
     const data = m.stats?.common;
+    if (this._byToday(data)) return this._todayComparison(data.today, mini);
     const result = c.last_complete ? data?.latest?.pair : data?.sum;
     if (!result) return `<div class="ms">${esc(this._t("no_overlap"))}</div>`;
     const signed = (v, n) => (v > 0 ? "+" : "") + fmtNum(v, this._locale(), n);
@@ -471,6 +473,67 @@ export class UtilityMeterCard extends HTMLElement {
     return `<div class="ms" style="overflow-wrap:anywhere">${values}<div class="k">${esc(period)} · ${name} − ${ref}</div><b>${delta}</b>${result.partial ? "<div>" + esc(this._t("partial")) + " · " + result.count + "/" + this._slotCount(result.slots.length, data.byDay) + "</div>" : ""}</div>`;
   }
 
+  // Today's shared hours are asked for; a meter with one reading a day has none, whole days stay the rule.
+  _byToday(data) {
+    return this._config.reference_period === "today_common" && !!data && !data.byDay;
+  }
+
+  // "08:00 – 09:00", hours that follow each other put together, in the Home Assistant time zone.
+  _hourRanges(slots) {
+    const fmt = new Intl.DateTimeFormat(this._locale(), { timeZone: this._hass.config?.time_zone, hour: "2-digit", minute: "2-digit" });
+    const ranges = [];
+    for (const { s, e } of slots) {
+      if (ranges.at(-1)?.e === s) ranges.at(-1).e = e;
+      else ranges.push({ s, e });
+    }
+    return ranges.map((r) => `${fmt.format(r.s)} – ${fmt.format(r.e)}`);
+  }
+
+  _todayComparison(result, mini) {
+    const loc = this._locale();
+    const title = this._t("today_common");
+    if (!result) return `<div class="ms">${esc(`${title} · ${this._t("no_overlap")}`)}</div>`;
+    const signed = (v, n) => (v > 0 ? "+" : "") + fmtNum(v, loc, n);
+    const name = esc(this._primaryName());
+    const ref = esc(this._config.reference_name || this._config.reference_id);
+    const unit = esc(result.unit);
+    const tile = (label, v) => `<div class="tile"><div class="k">${label}</div><b>${fmtNum(v, loc, 3)} ${unit}</b></div>`;
+    const values = mini ? "" : `<div class="tiles">${tile(name, result.primary)}${tile(`${ref} · ${esc(this._t("reference_label"))}`, result.reference)}</div>`;
+    const delta = `${signed(result.delta, 3)} ${unit}${result.percent == null ? "" : ` (${signed(result.percent, 1)} %)`}`;
+    const pill = `<span class="cover${result.partial ? " part" : ""}">${esc(this._t("hours_of", { n: result.count, total: result.slots.length }))}</span>`;
+    const span = esc(this._hourRanges([{ s: result.slots[0].s, e: result.end }])[0]);
+    return `<div class="ms today${this._hass.themes?.darkMode ? " dk" : ""}" style="overflow-wrap:anywhere">${values}<div class="k">${esc(title)} ${span}</div><div class="gap"><b>${delta}</b>${pill}</div><div class="k">${name} − ${ref}</div></div>`;
+  }
+
+  // Two bars an hour; an hour left out is a dashed box, and named under them.
+  _todayChart(result) {
+    if (!result) return esc(`${this._t("today_common")} · ${this._t("no_overlap")}`);
+    const { slots, missing } = result;
+    const names = { primary: this._primaryName(), reference: this._config.reference_name || this._config.reference_id };
+    const values = slots.flatMap((p) => [p.primary ?? 0, p.reference ?? 0]);
+    const top = Math.max(0, ...values);
+    const low = Math.min(0, ...values);
+    const y = (v) => 4 + (88 * (top - v)) / (top - low || 1);
+    const w = 332 / slots.length;
+    const bar = (v, x, cls) => `<rect class="${cls}" x="${x.toFixed(2)}" y="${Math.min(y(v), y(0)).toFixed(2)}" width="${(w * 0.4).toFixed(2)}" height="${Math.max(0.6, Math.abs(y(v) - y(0))).toFixed(2)}" rx="1"/>`;
+    const bars = slots
+      .map((p, i) => {
+        const x = 4 + i * w;
+        if (p.primary === null) return `<rect class="none" x="${(x + w * 0.06).toFixed(2)}" y="4" width="${(w * 0.88).toFixed(2)}" height="88" rx="2"/>`;
+        return bar(p.primary, x + w * 0.08, "pri") + bar(p.reference, x + w * 0.52, "ref");
+      })
+      .join("");
+    const legend = Object.entries(names).map(([key, n]) => `<b><i class="${key === "primary" ? "pri" : "ref"}"></i>${esc(n)}</b>`).join(" · ");
+    const notes = Object.entries(missing)
+      .filter(([, gone]) => gone.length)
+      .map(([key, gone]) => {
+        const ranges = this._hourRanges(gone);
+        return `<div class="note">${esc(this._t("left_out", { name: names[key], hours: ranges.slice(0, 3).join(", ") + (ranges.length > 3 ? "…" : "") }))}</div>`;
+      })
+      .join("");
+    return `<div class="today${this._hass.themes?.darkMode ? " dk" : ""}" style="overflow-wrap:anywhere">${legend} · ${esc(result.unit)}<svg viewBox="0 0 340 96" aria-hidden="true">${bars}</svg>${esc(this._hourRanges([{ s: slots[0].s, e: result.end }])[0])}${notes}</div>`;
+  }
+
   // "168 h", or "7 days" in the card's language.
   _slotCount(n, days) {
     return days ? esc(new Intl.NumberFormat(this._locale(), { style: "unit", unit: "day", unitDisplay: "short" }).format(n)) : n + " h";
@@ -478,6 +541,7 @@ export class UtilityMeterCard extends HTMLElement {
 
   _comparisonChart(m) {
     const data = m.stats?.common;
+    if (this._byToday(data)) return this._todayChart(data.today);
     // Whole days: the last one would be a single point, its week is drawn.
     const single = this._config.last_complete && !data?.byDay;
     const result = single ? data?.latest?.pair : data?.sum;

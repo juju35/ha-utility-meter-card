@@ -251,6 +251,7 @@ daily_limit: 5                       # kWh today above this → "High usage", th
 | `index_decimals` | both | `3` for m³, `1` for ft³, CCF and gal, `0` for L and kWh | Decimals of the index (0 to 6) |
 | `show_consumption` | both | `true` | Today, this week, this month and this year |
 | `show_comparison` | both | `true` | Percentage against the previous period at the same point |
+| `reference_period` | both | `days` | With `reference_id`: `days` compares whole days, `today_common` the finished hours of today both meters have (see [Two meters today](#two-meters-today-hour-by-hour-71)) |
 | `show_chart` | both | `true` | History chart (the last days on the mini card) |
 | `chart_period` | both | `week` | Chart shown first: `day`, `week`, `month` or `year` (the tabs switch it) |
 | `period_mode` | both | `calendar` | `calendar`: this week, this month and this year; `rolling`: the last 7, 30 and 365 days, today included, against the same number of days before (see [Statistics](#statistics)). The day stays today |
@@ -489,3 +490,23 @@ last_complete: true
 ```
 
 Both cards can show the latest complete day instead of today with `last_complete`. This requires hourly changes for every hour of that day, including on clock changes. The card looks back up to 15 complete days. Set `reference_id` for a signed primary minus reference difference over the last seven closed days, or the latest complete common day with `last_complete`. The chart follows the selected comparison period. Energy comparisons always use kWh, even if the primary sensor reports Wh. For example, 3380 Wh against 11.735 kWh gives −8.355 kWh (−71.2%). Recorder must provide compatible unit metadata and hourly changes for both statistics. If the units cannot be verified, comparison is unavailable. Missing hours break both curves and stay out of both totals. An imported statistic with a single reading a day (always at the same hour) is compared by whole days, with the coverage in days: a day counts when the reading is there and the other meter has all its hours. A zero reference leaves the percentage blank. Remove the reference to restore the usual history.
+
+### Two meters today, hour by hour (#71)
+
+With two meters that both have hourly statistics, `reference_period: today_common` compares the day under way instead of whole days: from midnight to the last finished hour **both** meters have. At 14:30, with one meter filled up to 14:00 and the other up to noon, midnight to noon is compared, so a late import is never taken for a difference in consumption.
+
+```yaml
+type: custom:utility-meter-card
+entity: sensor.ecojoko_energy
+reference_id: "linky:00000000000000"
+primary_name: Ecojoko
+reference_name: Enedis
+reference_period: today_common
+```
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/juju35/ha-utility-meter-card/main/screenshots/card-today-common-dark.png"><img src="https://raw.githubusercontent.com/juju35/ha-utility-meter-card/main/screenshots/card-today-common.png" alt="two meters over the hours of today they share" width="400"></picture> <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/juju35/ha-utility-meter-card/main/screenshots/mini-card-today-common-dark.png"><img src="https://raw.githubusercontent.com/juju35/ha-utility-meter-card/main/screenshots/mini-card-today-common.png" alt="the same on the mini card" width="340"></picture>
+
+- An hour missing on one side is left out of both totals: the card says **11 of 12 h**, and names the missing hour and its meter. An hour at 0 kWh counts.
+- The gap keeps its sign, in kWh and in percent. A zero reference leaves the percentage blank.
+- A meter with a single reading a day has no hours to compare: whole days stay the rule, as without the option.
+- It takes the place of `last_complete` for the comparison only: the consumption shown stays the one `last_complete` chooses.
