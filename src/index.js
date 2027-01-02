@@ -8,6 +8,7 @@ import "./scene-furniture.js";
 import "./scene-meter.js";
 import "./scene-banner.js";
 import "./helpers.js";
+import "./source-change.js";
 import "./styles.js";
 import "./cards.js";
 import "./visual-editors.js";

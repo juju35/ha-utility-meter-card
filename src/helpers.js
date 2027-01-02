@@ -976,28 +976,29 @@ export const commonToday = (primary, reference, hours, now) => {
 
 // #80: the `n` slots where two meters differ the most, the biggest gap first. `over`: it reaches each limit that is set, in
 // absolute value; a reference of zero has no percentage, and reaches none.
-export const biggestGaps = (slots, n, { amount = null, percent = null } = {}) =>
+// `zero` (#83): with a limit in kWh, a reference that truly measured zero is judged on that limit alone.
+export const biggestGaps = (slots, n, { amount = null, percent = null, zero = false } = {}) =>
   slots
     .filter((p) => p.primary !== null && Math.abs(p.primary - p.reference) >= 0.0005)
     .map((p) => {
       const delta = p.primary - p.reference;
       const share = p.reference === 0 ? null : (100 * delta) / Math.abs(p.reference);
       const size = (v) => Math.round(Math.abs(v) * 1e6) / 1e6;
-      const over = (amount !== null || percent !== null) && (amount === null || size(delta) >= amount) && (percent === null || (share !== null && size(share) >= percent));
+      const over = (amount !== null || percent !== null) && (amount === null || size(delta) >= amount) && (percent === null || (share === null ? zero && amount !== null : size(share) >= percent));
       return { ...p, delta, percent: share, over };
     })
     .sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta) || a.s - b.s)
     .slice(0, n);
 
 // #45: a meter by whole days, `bounds` being their starts: its single reading of the day, or its hours when none is
-// missing. A day without its reading, with two, or not over yet, is left out.
+// missing (a meter replaced on the way can have both, #84). A day without its reading, with two, or not over yet, is left out.
 export const wholeDays = (meter, bounds, daily, now) => ({
   unit: meter.unit,
   rows: bounds.slice(1).flatMap((e, i) => {
     const s = bounds[i];
     if (e > now) return [];
     const rows = meter.rows.filter((r) => r.s >= s && r.s < e);
-    if (daily) return rows.length === 1 ? [{ s, e, v: rows[0].v }] : [];
+    if (daily && rows.length < 2) return rows.length ? [{ s, e, v: rows[0].v }] : [];
     const grid = [];
     for (let h = s; h <= e; h += HOUR) grid.push(h);
     const sum = compareMeters({ ...meter, rows }, { ...meter, rows }, grid, now);
