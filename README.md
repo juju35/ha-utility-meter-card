@@ -252,10 +252,12 @@ daily_limit: 5                       # kWh today above this → "High usage", th
 | `index_decimals` | both | `3` for m³, `1` for ft³, CCF and gal, `0` for L and kWh | Decimals of the index (0 to 6) |
 | `show_consumption` | both | `true` | Today, this week, this month and this year |
 | `show_comparison` | both | `true` | Percentage against the previous period at the same point |
-| `reference_period` | both | `days` | With `reference_id`: `days` compares whole days, `today_common` the finished hours of today both meters have (see [Two meters today](#two-meters-today-hour-by-hour-71)) |
+| `reference_period` | both | `days` | With `reference_id`: `days` compares whole days, `today_common` the finished hours of today both meters have (see [Two meters today](#two-meters-today-hour-by-hour-71)), `month` the whole days both have in the month of yesterday |
 | `top_gaps` | both | `0` | With `reference_id`: how many of the biggest gaps between the two meters are listed under their comparison, 10 at most (see [The biggest gaps](#the-biggest-gaps-between-two-meters-80)) |
 | `gap_threshold` | both | — | With `top_gaps`: a gap is marked from this amount on, in the unit of the comparison (kWh, m³ or L) |
 | `gap_threshold_percent` | both | — | With `top_gaps`: a gap is marked from this percentage of the reference on. With both limits, both must be reached |
+| `gap_zero_reference` | both | `false` | With both limits: a reference that truly measured zero marks the gap on `gap_threshold` alone, its percentage left blank |
+| `previous` | both | — | YAML only: a meter replaced on the way, `{ entity, until }` (see [A replaced meter](#a-replaced-meter-84)) |
 | `show_chart` | both | `true` | History chart (the last days on the mini card) |
 | `chart_period` | both | `week` | Chart shown first: `day`, `week`, `month` or `year` (the tabs switch it) |
 | `period_mode` | both | `calendar` | `calendar`: this week, this month and this year; `rolling`: the last 7, 30 and 365 days, today included, against the same number of days before (see [Statistics](#statistics)). The day stays today |
@@ -534,7 +536,26 @@ gap_threshold_percent: 10
 
 - Only the complete intervals both meters have are read, those of the comparison shown above the list.
 - With both limits, a gap is marked when it reaches both, whatever its sign: 100 % of a few Wh is not.
-- A reference at zero keeps its gap in kWh and has no percentage, so it never reaches a limit in percent.
+- A reference at zero keeps its gap in kWh and has no percentage, so it never reaches a limit in percent. With `gap_zero_reference: true`, `gap_threshold` alone marks it: 6 kWh against a true 0 kWh. An hour without data is never taken for a zero.
+
+### A replaced meter (#84)
+
+When the meter, or the source of its statistics, changes on the way, `previous` reads the old one up to the change and the card's own from there on, in the tiles, the chart and the comparison:
+
+```yaml
+type: custom:utility-meter-card
+entity: sensor.home_energy
+reference_id: "linky:00000000000000"
+reference_period: month          # the whole days both meters have this month
+previous:
+  entity: sensor.old_home_energy # a sensor or a statistic
+  until: 2026-12-15              # the first day of the new source
+```
+
+- The day of the change counts once: from the new source, or from the old one when the new one has nothing for it. Choose the first day the new source covers as a whole.
+- A day of the last two months both sources counted more than 1 % apart is listed on the full card, with both values and the source that is kept.
+- A missing day stays a gap, never a zero. Days of 23 or 25 hours count as whole days when all their hours are there.
+- It only reads: both histories stay as they are. An old source that cannot be read in the same unit is left out, without its line on the card.
 
 ### The last twelve months (#81)
 

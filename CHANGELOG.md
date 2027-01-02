@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Features
+- **A replaced meter**: `previous: { entity, until }` reads the old source up to the day of the change and the new one from there on, that day counted once. The days both sources tell differently are listed, with the one that is kept. Read-only (#84).
+- **Two meters over the month**: `reference_period: month` compares the whole days both meters have in the month, in YAML and in the visual editor (#84).
+- **A reference at zero**: with `gap_zero_reference: true`, `gap_threshold` alone marks the gap when the reference truly measured zero; its percentage stays blank (#83).
+
 ## 1.14.0 - 2027-01-02
 
 ### Features

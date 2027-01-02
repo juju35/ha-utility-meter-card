@@ -4,6 +4,7 @@
 import { METERS, meterScene } from "./scene-meter.js";
 import { bannerScene, fitScene, markAt } from "./scene-banner.js";
 import { DEFAULT_COLLAPSED, DEFAULT_LEAK, DEFAULT_WATCH, HOUR, ICONS, MIN_REFETCH_MS, PERIODS, REFETCH_MS, ROLLING_DAYS, TYPES } from "./core.js";
+import { dayKey, joinMonths, joinSources, previousSource, sourceConflicts } from "./source-change.js";
 import { ART_STYLE, BANNER_STYLE, ENERGY_KWH, VOLUME_L, addDays, atMinutes, biggestGaps, chartSlots, commonToday, compareMeters, convert, digitsOf, electricArt, esc, firstWeekday, fmtAmount, fmtMoney, fmtNum, fmtPct, gasArt, indexDigits, intlLocale, isEnergy, isMetricVolume, flowRun, isOutside, leakThreshold, listMeters, meterType, monthSlots, nightCheck, usualCheck, normUnit, num, parseTime, periodValues, sharedWS, startOfDay, startOfMonth, startOfYear, statRows, svgIcon, t, umIsNight, utilityMeters, valid, dailyOnly, IMPORTED, importedSiblings, importedStatistic, watchOutside, waterArt, billingDay, costRows, intervalCost, normTiers, periodStart, tierCost, tierPriceAt, oneADay, wholeDays } from "./helpers.js";
 import { BASE_STYLE, DIALOG_STYLE, FULL_STYLE, MINI_STYLE, umMorph } from "./styles.js";
 
@@ -351,7 +352,7 @@ export class UtilityMeterCard extends HTMLElement {
     const id = this._config && this._statId();
     if (!h || !id || typeof h.callWS !== "function" || this._importedPending()) return;
     const unit = normUnit(h.states[this._entity()]?.attributes?.unit_of_measurement);
-    const key = [id, unit, this._config.reference_id, !!this._config.last_complete, this._rolling(), this._months12(), h.config?.time_zone].join("|");
+    const key = [id, unit, this._config.reference_id, !!this._config.last_complete, this._rolling(), this._months12(), h.config?.time_zone, this._byMonth(), ...Object.values(previousSource(this._config) || {})].join("|");
     if (this._fetching === key) return;
     const now = Date.now();
     if (this._statKey !== key || !this._stats) return this._fetchStats(key, id, unit, now, true);
@@ -406,16 +407,50 @@ export class UtilityMeterCard extends HTMLElement {
           }))
           .catch(() => false)
       : false;
+    // The old source of a replaced meter: asked apart, and left out when it cannot be read in the same unit.
+    const past = previousSource(c);
+    const pastRows = async (period, start) => {
+      const msg = { type: "recorder/statistics_during_period", start_time: new Date(start).toISOString(), end_time: end, statistic_ids: [past.entity], period, types: ["change"], units: { [cls]: unit } };
+      return statRows((await sharedWS(this._hass, msg))?.[past.entity], period === "day");
+    };
+    const before = async (from) => {
+      if (!past || !cls) return null;
+      try {
+        const meta = await sharedWS(this._hass, { type: "recorder/get_statistics_metadata", statistic_ids: [past.entity] });
+        if (!Object.hasOwn(units, normUnit(meta?.[0]?.statistics_unit_of_measurement))) return null;
+        const [hour, day, month] = await Promise.all([pastRows("hour", from.hour), withDaily ? pastRows("day", from.day) : null, withDaily && this._months12() ? pastRows("month", from.month) : null]);
+        return { hour, day, month };
+      } catch {
+        return null;
+      }
+    };
+    const from = {
+      hour: addDays(startOfDay(now), this._byMonth() ? -63 : extended ? -16 : watched ? -(DEFAULT_WATCH.days + 1) : -2),
+      day: this._rolling() ? addDays(startOfDay(now), 1 - 2 * ROLLING_DAYS.year) : startOfYear(now, -1),
+      month: addDays(startOfMonth(now, -23), 1),
+    };
     let stats;
     try {
-      const [canCompare, hourly, daily, monthly] = await Promise.all([compatible, get("hour", addDays(startOfDay(now), extended ? -16 : watched ? -(DEFAULT_WATCH.days + 1) : -2)), withDaily ? get("day", this._rolling() ? addDays(startOfDay(now), 1 - 2 * ROLLING_DAYS.year) : startOfYear(now, -1)) : null, withDaily && this._months12() ? get("month", addDays(startOfMonth(now, -23), 1)) : null]);
+      const [canCompare, hourly, daily, monthly, old] = await Promise.all([compatible, get("hour", from.hour), withDaily ? get("day", from.day) : null, withDaily && this._months12() ? get("month", from.month) : null, before(from)]);
       stats = { hourly: dailyOnly(statRows(hourly?.[id]), id.includes(":")), daily: withDaily ? statRows(daily?.[id], true) : this._stats?.daily || [] };
       if (this._months12()) stats.monthly = withDaily ? statRows(monthly?.[id]) : this._stats?.monthly || [];
+      const zone = dayKey(this._hass.config?.time_zone);
+      if (old) {
+        stats.hourly = joinSources(dailyOnly(old.hour, past.entity.includes(":")), stats.hourly, past.until, zone);
+        if (withDaily) {
+          const day = dayKey();
+          stats.conflicts = sourceConflicts(old.day, stats.daily, past.until, day, addDays(startOfDay(now), -62), startOfDay(now));
+          stats.daily = joinSources(old.day, stats.daily, past.until, day);
+          if (stats.monthly) stats.monthly = joinMonths(old.month, stats.monthly, stats.daily, past.until);
+        } else stats.conflicts = this._stats?.conflicts;
+        stats.past = past.until;
+      }
       if (extended) {
-        const main = statRows(hourly?.[id]);
+        const current = statRows(hourly?.[id]);
+        const main = old ? joinSources(old.hour, current, past.until, zone) : current;
         const other = canCompare && !hourly?.noComparison ? statRows(hourly?.[ref]) : [];
         // Daily readings kept in the hourly table: an hour against a whole day would compare nothing (#45).
-        const daily = { main: oneADay(main, id), other: oneADay(other, ref) };
+        const daily = { main: oneADay(current, id) || !!old && oneADay(old.hour, past.entity), other: oneADay(other, ref) };
         stats.common = this._commonDays(stats.hourly, main, other, now, unit, daily);
       }
       if (withDaily) this._dailyAt = now;
@@ -439,7 +474,7 @@ export class UtilityMeterCard extends HTMLElement {
     const dates = new Intl.DateTimeFormat(this._locale(), { timeZone, day: "numeric", month: "short" });
     const hours = [];
     const edges = [];
-    for (let h = Math.floor(now / HOUR) - 16 * 24; h <= Math.floor(now / HOUR); h++) {
+    for (let h = Math.floor(now / HOUR) - (this._byMonth() ? 63 : 16) * 24; h <= Math.floor(now / HOUR); h++) {
       const ms = h * HOUR;
       if (day.format(ms) !== day.format(ms - HOUR)) edges.push(hours.length);
       hours.push(ms);
@@ -451,8 +486,9 @@ export class UtilityMeterCard extends HTMLElement {
     const byDay = daily.main || daily.other;
     const bounds = edges.map((i) => hours[i]);
     const [dayA, dayB] = byDay ? [wholeDays({ rows: main, unit }, bounds, daily.main, now), wholeDays(b, bounds, daily.other, now)] : [a, b];
-    const days = edges.slice(1).map((end, i) => {
-      const grid = hours.slice(edges[i], end + 1);
+    const recent = edges.slice(-16);
+    const days = recent.slice(1).map((end, i) => {
+      const grid = hours.slice(recent[i], end + 1);
       const single = compareMeters(a, a, grid, now);
       const pair = compareMeters(dayA, dayB, byDay ? [grid[0], grid.at(-1)] : grid, now);
       // The browser's day the daily rows of this day fall in (see statRows), for its cost.
@@ -464,23 +500,53 @@ export class UtilityMeterCard extends HTMLElement {
     const week = days.slice(-7);
     const sum = compareMeters(dayA, dayB, byDay ? bounds.slice(-8) : hours.slice(edges.at(-8), edges.at(-1) + 1), now);
     const today = byDay ? null : commonToday(a, b, hours.slice(edges.at(-1)), now);
-    return { last, latest, week, sum, today, byDay, incomplete: days.at(-1)?.single?.partial };
+    return { last, latest, week, sum, today, month: this._byMonth() ? this._commonMonth(byDay ? { rows: main, unit } : a, b, bounds, daily, now) : null, byDay, incomplete: days.at(-1)?.single?.partial };
+  }
+
+  // #84: the month of the last day over, by the whole days both meters have.
+  _commonMonth(a, b, bounds, daily, now) {
+    const timeZone = this._hass.config?.time_zone;
+    const month = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit" });
+    const days = bounds.slice(0, -1);
+    const wanted = month.format(days.at(-1));
+    const starts = bounds.slice(days.findIndex((d) => month.format(d) === wanted));
+    const result = compareMeters(wholeDays(a, starts, daily.main, now), wholeDays(b, starts, daily.other, now), starts, now);
+    return result && { ...result, label: new Intl.DateTimeFormat(this._locale(), { timeZone, month: "long", year: "numeric" }).format(days.at(-1)) };
+  }
+
+  _byMonth() {
+    return this._config.reference_period === "month" && !!this._config.reference_id;
+  }
+
+  // The old source of a replaced meter: until when it is read, and the days the two sources tell differently.
+  _sourceNote(m) {
+    const { past, conflicts = [] } = m.stats || {};
+    if (!past) return "";
+    const loc = this._locale();
+    const unit = esc(m.unit);
+    const date = (ms) => new Date(ms).toLocaleDateString(loc, { day: "numeric", month: "short" });
+    const rows = conflicts.slice(0, 3).map(
+      (d) => `<div class="gap-row over"><span class="when">${esc(date(d.s))} · ${esc(this._t("sources_differ"))}</span><span class="pair">${fmtNum(d.before, loc, 3)} / ${fmtNum(d.after, loc, 3)} ${unit}</span><b>${esc(this._t(d.kept === "after" ? "new_kept" : "old_kept"))}</b></div>`,
+    );
+    return `<div class="gaps src"><div class="k">${esc(this._t("old_until", { date: date(new Date(`${past}T00:00:00`).getTime()) }))}</div>${rows.join("")}${conflicts.length > 3 ? `<div class="k">+ ${conflicts.length - 3}</div>` : ""}</div>`;
   }
 
   _comparison(m, mini = false) {
     const c = this._config;
     const data = m.stats?.common;
     if (this._byToday(data)) return this._todayComparison(data.today, mini);
-    const result = c.last_complete ? data?.latest?.pair : data?.sum;
+    const monthly = this._byMonth();
+    const byDay = monthly || data?.byDay;
+    const result = monthly ? data?.month : c.last_complete ? data?.latest?.pair : data?.sum;
     if (!result) return `<div class="ms">${esc(this._t("no_overlap"))}</div>`;
     const signed = (v, n) => (v > 0 ? "+" : "") + fmtNum(v, this._locale(), n);
     const name = esc(this._primaryName());
     const ref = esc(c.reference_name || c.reference_id);
     const end = new Date(result.end).toLocaleString(this._locale(), { timeZone: this._hass.config?.time_zone, day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
-    const period = c.last_complete ? data.latest.label : data.week[0].label + " → " + end;
+    const period = monthly ? result.label : c.last_complete ? data.latest.label : data.week[0].label + " → " + end;
     const delta = signed(result.delta, 3) + " " + esc(result.unit) + (result.percent == null ? "" : " (" + signed(result.percent, 1) + " %)");
     const values = mini ? "" : `<div class="tiles"><div class="tile"><div class="k">${name}</div><b>${fmtNum(result.primary, this._locale(), 3)} ${esc(result.unit)}</b></div><div class="tile"><div class="k">${ref} · ${esc(this._t("reference_label"))}</div><b>${fmtNum(result.reference, this._locale(), 3)} ${esc(result.unit)}</b></div></div>`;
-    return `<div class="ms" style="overflow-wrap:anywhere">${values}<div class="k">${esc(period)} · ${name} − ${ref}</div><b>${delta}</b>${result.partial ? "<div>" + esc(this._t("partial")) + " · " + result.count + "/" + this._slotCount(result.slots.length, data.byDay) + "</div>" : ""}${mini ? "" : this._gaps(result, data.byDay)}</div>`;
+    return `<div class="ms" style="overflow-wrap:anywhere">${values}<div class="k">${esc(period)} · ${name} − ${ref}</div><b>${delta}</b>${result.partial ? "<div>" + esc(this._t("partial")) + " · " + result.count + "/" + this._slotCount(result.slots.length, byDay) + "</div>" : ""}${mini ? "" : this._gaps(result, byDay)}</div>`;
   }
 
   // `top_gaps`: the hours (or the days) where the two meters differ the most, under their comparison. One that reaches the
@@ -492,7 +558,7 @@ export class UtilityMeterCard extends HTMLElement {
     const limit = (v) => (v === undefined || v === null || v === "" || !(Number(v) >= 0) ? null : Number(v));
     const amount = limit(c.gap_threshold);
     const percent = limit(c.gap_threshold_percent);
-    const gaps = biggestGaps(result.slots, n, { amount, percent });
+    const gaps = biggestGaps(result.slots, n, { amount, percent, zero: c.gap_zero_reference === true });
     if (!gaps.length) return "";
     const loc = this._locale();
     const unit = esc(result.unit);
@@ -581,9 +647,10 @@ export class UtilityMeterCard extends HTMLElement {
     if (this._byToday(data)) return this._todayChart(data.today);
     // Whole days: the last one would be a single point, its week is drawn.
     const single = this._config.last_complete && !data?.byDay;
-    const result = single ? data?.latest?.pair : data?.sum;
+    const month = this._byMonth() && data?.month?.slots.length > 1 ? data.month : null;
+    const result = month || (single ? data?.latest?.pair : data?.sum);
     if (!result) return esc(this._t("no_overlap"));
-    const period = single ? data.latest.label : data.week[0].label + " – " + data.week.at(-1).label;
+    const period = month ? month.label : single ? data.latest.label : data.week[0].label + " – " + data.week.at(-1).label;
     const points = result.slots;
     const max = Math.max(0.001, ...points.flatMap((p) => [Math.abs(p.primary), Math.abs(p.reference)]));
     const neg = points.some((p) => p.primary < 0 || p.reference < 0);
@@ -1209,6 +1276,7 @@ export class UtilityMeterCard extends HTMLElement {
     const parts = [this._alerts(m), this._hero(m)];
     if (c.show_consumption !== false) parts.push(this._section("consumption", ICONS.calendar, this._t("consumption"), `<div class="tiles">${this._tiles(m)}</div>`));
     if (c.reference_id && c.show_consumption !== false) parts.push(this._comparison(m));
+    if (c.show_consumption !== false || c.show_chart !== false) parts.push(this._sourceNote(m));
     if (c.show_chart !== false) parts.push(this._section("history", ICONS.stats, this._t(c.reference_id ? "meter_compare" : "history"), c.reference_id ? this._comparisonChart(m) : this._chartHtml(m)));
     if (m.leakOn) parts.push(this._section("night", ICONS.night, this._t(m.watchOn ? "watch" : "night"), this._nightHtml(m)));
     return `${this._style(m, FULL_STYLE + DIALOG_STYLE)}
