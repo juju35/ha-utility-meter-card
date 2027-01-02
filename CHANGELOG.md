@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.15.0 - 2027-01-02
 
 ### Features
 - **A replaced meter**: `previous: { entity, until }` reads the old source up to the day of the change and the new one from there on, that day counted once. The days both sources tell differently are listed, with the one that is kept. Read-only (#84).
